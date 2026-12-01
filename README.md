@@ -18,6 +18,12 @@ Open the preview address printed by Vite. Do not open index.html directly with f
 
 Build output is `dist/`. Host that directory on an ordinary static HTTPS host. For a GitHub Pages repository subpath, build with `npm run build -- --base=/REPOSITORY/`. Vite's BASE_URL is used for OCR/PDF assets. No runtime needs this development machine or any assistant account.
 
+## Answer help and session recaps
+
+Quiz feedback now identifies a source-backed mismatch, shows the relevant answer or source steps, and gives a tip for similar questions. Recognized straight-line examples include a coefficient/constant walkthrough; unsupported subjects use source comparison rather than invented reasoning. Keyword-only answers explicitly warn that meaning was not judged. Exact checks retain math signs and operators. Feedback stays tied to the submitted question even when adaptive difficulty changes.
+
+Finished study sessions show actual answer-check totals, study time, consistently matched ideas, missed checks to review and supportive messages. Empty sessions receive no percentage grade. Flashcards label their results as self-ratings. Test Recap practice also includes encouragement while retaining its checked-key-only comparisons. These are study aids, not official grades or AI tutoring.
+
 ## Daily check-in
 
 The desk includes a private daily study plan: a short goal and a planned study time. A second check-in on the same device-calendar day edits that day, rather than adding another entry. An open tab notices midnight or a returning browser tab. Check-ins are not measured study time and do not add grades or streak penalties.

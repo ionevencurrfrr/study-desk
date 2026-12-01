@@ -1,0 +1,23 @@
+import type {Question,Concept,AnswerResult} from '../types';
+const same=(a:string,b:string)=>a.trim().toLocaleLowerCase().replace(/\s+/g,' ')===b.trim().toLocaleLowerCase().replace(/\s+/g,' ');
+const brief=(s:string)=>s.length>450?s.slice(0,450)+'…':s;
+export function buildAnswerHelp(q:Question,answer:string,result:AnswerResult,concepts:Concept[]):{reason:string;steps:string[];nextTip:string}{
+ const target=concepts.find(c=>c.id===q.conceptId);const chosen=concepts.find(c=>c.id!==q.conceptId&&same(c.definition,answer));
+ if(result.method==='keyword')return {reason:result.correct?'The expected key words were found. This checks words, not whether the whole explanation is right.':'Some expected key words were missing. Your wording could still be right: this check cannot judge meaning.',steps:[`Example from your notes: ${brief(q.answer)}`,'Compare the ideas, not just the spelling. Ask a teacher if your answer uses different words.'],nextTip:'For a similar question, explain the idea in your own words, then use your notes to check that you included the important parts.'};
+ const text=q.answer;
+ const line=/\by\s*=\s*([+-]?\s*(?:\d+(?:\.\d+)?)?)\s*x(?:\s*([+-])\s*(\d+(?:\.\d+)?))?(?=\s*(?:$|[,;.!?]|(?:has|is|with|where|and)\b))/i.exec(text);
+ if(line&&/slope|intercept/i.test(text)){
+  const raw=line[1].replace(/\s/g,'');const m=raw===''||raw==='+'?1:raw==='-'?-1:Number(raw);const b=line[3]?Number(line[3])*(line[2]==='-'?-1:1):0;
+  return {reason:result.correct?'That matches the straight-line example in your notes.':/exponent|power/i.test(answer)?'The option you chose gives an exponent rule. This example is about the slope and y-intercept of a straight line, so it needs a different rule.':`Your choice does not describe the line in this example. Match the coefficient of x and the constant term instead.`,steps:[`Read the line as y = mx + b. In ${line[0].trim()}, the number multiplying x is ${m}, so the slope is ${m}.`,`The constant term is ${b}, so the y-intercept is ${b}. Keep its sign.`],nextTip:'For another line written as y = mx + b, look for the number multiplying x first, then the constant term. Keep each + or − sign. This shortcut only applies when the line is already in that form.'};
+ }
+ if(q.type==='matching')return {reason:result.feedback,steps:(q.pairs??[]).slice(0,4).map(p=>`${p.left} → ${brief(p.right)}`),nextTip:'Match one term at a time. Say its meaning before looking at the choices, then check the matching line in your notes.'};
+ if(q.type==='true-false')return {reason:result.correct?'Your choice matches this statement’s answer in the notes.':`You chose ${answer}; the saved answer is ${q.answer}. Check the statement against the source line below.`,steps:[q.explanation],nextTip:'Read the whole statement. Check its dates, numbers and words such as “not” or “always” against your notes before choosing true or false.'};
+ if(q.type==='fill-blank')return {reason:result.correct?'Your word matches the missing word in the source sentence.':`You entered “${brief(answer)}”; the missing word in this note is “${brief(q.answer)}”. A synonym may still need a human check.`,steps:[q.prompt.replace(/_{3,}/g,q.answer)],nextTip:'Read the whole sentence with the blank. Look at the words on both sides, then check which word from your notes completes that idea.'};
+ return {reason:result.correct?'That matches the description saved from your notes.':chosen&&target?`Your choice is the description attached to “${brief(chosen.title)}” in your notes. This question asks about “${brief(target.title)}”, which has a different description.`:`Your choice does not match the answer saved from your notes. Compare the idea below; a different wording is not always a different meaning.`,steps:[`The answer to compare: ${brief(q.answer)}`,target?`Source line: ${brief(target.excerpt)}`:q.explanation].filter(Boolean),nextTip:target?.keywords.length?`For a similar question, identify the term first. Use these words from this note as clues: ${target.keywords.slice(0,3).join(', ')}. Then check that the whole description fits—not just one familiar word.`:'For a similar question, identify exactly what it asks. Recall the matching idea from your notes before reading the options, and compare the whole description.'};
+}
+export function sessionEncouragement(attempted:number,matched:number):string{
+ if(attempted<=0)return 'No answers checked this time. When you’re ready, try one small question. 🌱';
+ if(matched===attempted)return 'Every answer matched the check this round. Nice focus! 🎉';
+ if(matched===0)return 'Getting stuck is part of practice. Pick one idea, check your notes, and give it another try. 🌱';
+ return 'You found what is going well and what to practice next. Keep taking it one step at a time! 💪';
+}

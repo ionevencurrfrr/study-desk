@@ -16,6 +16,7 @@ import {
   type RecapQuestion,
   type TestRecap,
 } from '../recaps';
+import {sessionEncouragement} from '../engine/coaching';
 import { downloadText } from '../data';
 import '../recaps.css';
 
@@ -532,7 +533,7 @@ export function TestRecaps({
       {mode === 'results' && result ? (
         <div className="recap-panel recap-results">
           <p className="eyebrow">Recall check</p>
-          <h2>Practice review</h2>
+          <h2>Practice review</h2><p className="session-encouragement" role="status">{result.attempted?sessionEncouragement(result.attempted,result.matched):result.rows.some(r=>r.given.trim())?'You gave recall a try! 📚 Check the remembered answers with your notes before judging the result.':sessionEncouragement(0,0)}</p>
           {result.attempted > 0 ? (
             <div className="recap-result-summary">
               <strong>{result.different} to review</strong>

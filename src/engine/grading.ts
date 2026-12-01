@@ -1,6 +1,8 @@
 import type { AnswerResult, Question } from '../types';
 import { normalizeQuestionText, questionKeywords } from './questions';
 
+function normalizeExactCheck(value:string):string {return /[=+\-−×÷*/^²³]|\d[.,]\d/.test(value)?value.trim().toLowerCase().replace(/−/g,'-').replace(/\s+/g,''):normalizeQuestionText(value);}
+
 const TRUE_WORDS = new Set(['t', 'true', 'yes', 'y', '1', 'correct']);
 const FALSE_WORDS = new Set(['f', 'false', 'no', 'n', '0', 'incorrect']);
 
@@ -90,7 +92,7 @@ function checkMatching(question: Question, answer: string): AnswerResult {
   const mismatched: string[] = [];
   for (const pair of pairs) {
     const submitted = mapping[pair.left];
-    if (typeof submitted !== 'string' || normalizeQuestionText(submitted) !== normalizeQuestionText(pair.right)) {
+    if (typeof submitted !== 'string' || normalizeExactCheck(submitted) !== normalizeExactCheck(pair.right)) {
       mismatched.push(pair.left);
     }
   }
@@ -154,7 +156,7 @@ export function checkAnswer(question: Question, answer: string): AnswerResult {
   if (question.type === 'short-answer') return checkShortAnswer(question, raw);
   if (question.type === 'true-false') return checkTrueFalse(question, raw);
 
-  const submitted = normalizeQuestionText(raw);
+  const submitted = normalizeExactCheck(raw);
   if (!submitted) {
     return {
       correct: false,
@@ -164,7 +166,7 @@ export function checkAnswer(question: Question, answer: string): AnswerResult {
       method: 'exact',
     };
   }
-  const correct = submitted === normalizeQuestionText(expected);
+  const correct = submitted === normalizeExactCheck(expected);
   return exactResult(
     correct,
     expected,

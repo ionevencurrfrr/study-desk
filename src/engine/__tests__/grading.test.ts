@@ -19,6 +19,8 @@ function q(type: Question['type']): Question {
 }
 
 describe('checkAnswer', () => {
+  it('does not erase minus signs or math operators when checking exact answers',()=>{const question={...q('fill-blank'),answer:'-5'};expect(checkAnswer(question,'5').correct).toBe(false);expect(checkAnswer(question,'- 5').correct).toBe(true);expect(checkAnswer({...question,answer:'x + y'},'x - y').correct).toBe(false);});
+
   it('grades multiple-choice exactly and case-insensitively, without shaming', () => {
     const question = q('multiple-choice');
     const right = checkAnswer(question, `  ${question.answer.toUpperCase()} `);

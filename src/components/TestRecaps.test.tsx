@@ -553,3 +553,5 @@ describe('TestRecaps practice', () => {
     expect(type).toBe('text/plain');
   });
 });
+
+it('adds encouragement to the recap practice summary without claiming an official grade',()=>{renderRecaps({recaps:[recap()]});openRecap();fireEvent.click(screen.getByRole('button',{name:'Practice test'}));fireEvent.change(screen.getByLabelText('Your answer to question 1'),{target:{value:'The basic unit of life'}});fireEvent.click(screen.getByRole('button',{name:'Finish practice'}));expect(screen.getByText(/Nice focus/)).toBeInTheDocument();expect(screen.getByText('This is not an official grade.')).toBeInTheDocument();});
