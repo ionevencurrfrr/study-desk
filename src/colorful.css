@@ -1,4 +1,6 @@
 /* Study-first color system. Solid colors identify tools, not fake progress. */
+.recap-shortcut{display:flex;justify-content:space-between;align-items:center;gap:18px;background:var(--sage);border:1px solid var(--line);border-radius:18px;padding:22px;margin:0 0 24px}.recap-shortcut p{margin:6px 0 0;font-size:14px}.recap-shortcut strong{font-size:19px}@media(max-width:720px){.recap-shortcut{align-items:stretch;flex-direction:column;padding:18px}.recap-shortcut button{width:100%}}
+
 .setup-extra{margin:16px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .setup-extra summary{min-height:44px;cursor:pointer;padding:13px 0;color:var(--accent)}
 .setup-extra[open]{padding-bottom:10px}.setup-extra .field{margin-top:15px}.setup-extra .choice-grid{margin:15px 0}.setup-extra>p{margin:18px 0 0}

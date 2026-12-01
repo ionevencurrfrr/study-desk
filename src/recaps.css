@@ -1,0 +1,151 @@
+/* Test recaps: student-made recall practice. Solid pastels, no decorative metrics. */
+.recaps{max-width:1140px;margin:0 auto}
+.recaps-header{margin-bottom:24px}
+.recaps-header h1{margin-bottom:10px}
+.recaps-intro{max-width:620px;font-size:15px;margin:0}
+.recaps-alert{display:flex;align-items:flex-start;gap:9px;margin:0 0 20px}
+.recaps-alert svg{flex:0 0 auto;margin-top:2px}
+.recaps-layout{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:22px;align-items:start}
+.recaps-main{min-width:0}
+.recap-panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:26px}
+.recap-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.recap-panel-heading h2{margin:0}
+.recap-panel-heading .eyebrow{margin-bottom:8px}
+.recap-compose h2{margin-bottom:8px}
+.recap-compose>p{font-size:14px;max-width:610px;margin-bottom:24px}
+.recap-compose textarea{min-height:190px}
+.recap-title-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+.recap-count{display:block;text-align:right;font-variant-numeric:tabular-nums}
+.recap-panel .field>small{display:block;line-height:1.6}
+
+/* Source notes */
+.recap-source{background:#eaf6ef;border:1px solid #cdeedd;border-radius:14px;padding:18px;margin:4px 0 22px}
+.recap-source h3{font-size:15px;margin:0 0 6px}
+.recap-source-hint{font-size:12px;margin:0 0 12px;color:#4e6b5b}
+.recap-notes{margin:0;padding-left:20px;color:var(--ink);font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.recap-notes li+li{margin-top:4px}
+
+/* Editable questions */
+.recap-empty-questions{background:#fff1e1;border-radius:12px;padding:14px 16px;font-size:14px;margin:0 0 18px;color:#7b4d2e}
+.recap-question-list{display:flex;flex-direction:column;gap:16px}
+.recap-question{border:1px solid var(--line);border-radius:16px;margin:0;padding:20px;background:#fbfaff;min-width:0}
+.recap-question:focus-within{border-color:#b7a4f5}
+.recap-question legend{font-size:17px;font-weight:700;padding:0 7px;color:var(--ink)}
+.recap-question .field{margin-bottom:16px}
+.recap-question textarea{min-height:72px}
+.recap-check{display:flex;align-items:flex-start;gap:11px;background:#f2ecff;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;color:var(--ink);cursor:pointer}
+.recap-check:has(input:disabled){cursor:not-allowed;opacity:.7}
+.recap-check input{width:22px;height:22px;min-height:22px;margin:0;flex:0 0 auto;accent-color:var(--accent)}
+.recap-check-hint{display:block;font-size:11px;line-height:1.55;margin:6px 2px 0;color:var(--muted)}
+.recap-options-field{margin-top:14px}
+.recap-remove{margin-top:2px;justify-content:flex-start;font-size:13px;min-height:44px}
+.recap-add{margin:16px 0 4px}
+
+/* Actions, status and download warning */
+.recap-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);padding-top:20px;margin-top:22px}
+.recap-download-warning{display:flex;align-items:flex-start;gap:8px;background:#fff5e2;color:#7d5a1e;font-size:12px;line-height:1.6;padding:11px 13px;border-radius:10px;margin:14px 0 0}
+.recap-download-warning svg{flex:0 0 auto;margin-top:1px}
+.recap-status{margin:14px 0 0}
+
+/* Saved recap sidebar */
+.recaps-aside{background:#f1ecff;border:1px solid #e0d7f7;border-radius:20px;padding:19px;position:sticky;top:20px}
+.recaps-aside-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.recaps-aside-heading h2{font-size:19px;margin:0}
+.recap-new{min-height:44px;padding:9px 13px;font-size:13px;border-radius:11px}
+.recap-aside-hint{font-size:12px;line-height:1.6;margin:0 0 14px;color:#6e5f8c}
+.recap-guest-note{font-size:12px;line-height:1.6;background:#fff3dc;color:#795620;border-radius:10px;padding:11px 12px;margin:0 0 14px}
+.recap-saved-empty{font-size:13px;background:var(--paper);border:1px dashed #d3c7ee;border-radius:12px;padding:16px;margin:0;color:var(--muted)}
+.recap-saved-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.recap-saved-item{background:var(--paper);border:1px solid #e7e1fa;border-radius:14px;padding:13px}
+.recap-saved-copy strong{display:block;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.recap-saved-copy small{display:block;font-size:11px;margin-top:4px}
+.recap-saved-actions{display:flex;gap:7px;margin-top:10px}
+.recap-small{min-height:44px;padding:8px 11px;font-size:12px;border-radius:10px}
+.recap-confirm{background:#fbece7;border-radius:11px;padding:12px;margin-top:10px}
+.recap-confirm p{font-size:12px;line-height:1.55;color:#7b382c;margin:0 0 9px;overflow-wrap:anywhere}
+.recap-confirm .button-row{gap:7px}
+.recap-confirm .danger-solid{border-radius:9px}
+
+/* Practice attempt: keys, notes and saved list are not rendered here. */
+.recap-practice>p:not(.eyebrow){font-size:14px;max-width:640px}
+.recap-attempt-list{display:flex;flex-direction:column;gap:16px;margin:22px 0 4px}
+.recap-attempt-question{background:#f7f3ff;border:1px solid #e2d9f7;border-radius:16px;padding:20px}
+.recap-attempt-question h3{font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:#6d5a97;margin:0 0 8px}
+.recap-attempt-prompt{font-size:18px;line-height:1.55;color:var(--ink);font-weight:650;margin:0 0 16px;overflow-wrap:anywhere}
+.recap-attempt-question .field{margin:0}
+.recap-attempt-question textarea{min-height:92px}
+
+/* Results */
+.recap-result-summary{background:#efeaff;border-radius:14px;padding:18px 20px;margin:18px 0 8px}
+.recap-result-summary strong{display:block;font-size:24px;letter-spacing:-.5px;color:#4b338f}
+.recap-result-summary p{font-size:13px;margin:6px 0 0;color:#5d4b84}
+.recap-not-official{font-size:13px;font-weight:650;color:var(--ink);margin:12px 0 0}
+.recap-unscored-count{font-size:12px;margin:6px 0 0}
+.recap-result-list{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.recap-result{border:1px solid var(--line);border-radius:14px;padding:17px;background:var(--paper)}
+.recap-result-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.recap-result-heading h3{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:0}
+.recap-verdict{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;border:1px solid transparent;border-radius:8px;padding:5px 9px}
+.recap-verdict-match{background:#e3f7eb;border-color:#b4e1c3;color:#296646}
+.recap-verdict-different{background:#fff1dc;border-color:#f2d6a9;color:#855c21}
+.recap-verdict-unscored{background:#f1eef6;border-color:#ddd6e8;color:#5f556d}
+.recap-result-prompt{font-size:15px;line-height:1.6;color:var(--ink);margin:0 0 10px;overflow-wrap:anywhere}
+.recap-result-line{font-size:13px;line-height:1.6;color:var(--muted);margin:4px 0;overflow-wrap:anywhere}
+.recap-result-key{color:var(--ink)}
+.recap-not-official-note{font-size:12px;line-height:1.6;margin:16px 0 0;color:var(--muted)}
+
+/* Unsaved changes dialog */
+.recap-modal-backdrop{position:fixed;inset:0;background:#17122999;display:flex;align-items:center;justify-content:center;padding:20px;z-index:120}
+.recap-modal{width:440px;max-width:100%;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:25px;box-shadow:0 22px 60px #17122933}
+.recap-modal h2{font-size:23px;margin-bottom:10px}
+.recap-modal p{font-size:14px;margin-bottom:20px}
+.recap-modal .button-row{gap:10px;flex-wrap:wrap}
+
+[data-theme=dark] .recaps-aside{background:#241e36;border-color:#403250}
+[data-theme=dark] .recap-question{background:#221c31}
+[data-theme=dark] .recap-source{background:#22352d;border-color:#355244}
+[data-theme=dark] .recap-source-hint{color:#a9c8b7}
+[data-theme=dark] .recap-check{background:#352a4c}
+[data-theme=dark] .recap-attempt-question{background:#2b2340;border-color:#493a63}
+[data-theme=dark] .recap-attempt-question h3{color:#c4b2e8}
+[data-theme=dark] .recap-result-summary{background:#31264c}
+[data-theme=dark] .recap-result-summary strong{color:#d8c8ff}
+[data-theme=dark] .recap-result-summary p{color:#c0aee2}
+[data-theme=dark] .recap-guest-note{background:#4c3d24;color:#ecd6ad}
+[data-theme=dark] .recap-download-warning{background:#4c3d24;color:#ecd6ad}
+[data-theme=dark] .recap-empty-questions{background:#4c3527;color:#f0c9a6}
+[data-theme=dark] .recap-verdict-match{background:#284a39;border-color:#417458;color:#bbebce}
+[data-theme=dark] .recap-verdict-different{background:#4c3d24;border-color:#795e32;color:#ebd3aa}
+[data-theme=dark] .recap-verdict-unscored{background:#332b40;border-color:#4e4260;color:#cfc2dd}
+[data-theme=dark] .recap-confirm{background:#432a29}
+[data-theme=dark] .recap-confirm p{color:#f0c3b8}
+[data-theme=dark] .recap-saved-item{border-color:#433453}
+[data-theme=dark] .recap-aside-hint{color:#b9a9d3}
+[data-theme=dark] .recap-saved-empty{border-color:#4e4162}
+
+@media(max-width:960px){
+  .recaps-layout{grid-template-columns:1fr}
+  .recaps-aside{position:static}
+}
+@media(max-width:720px){
+  .recap-panel{padding:19px 16px;border-radius:17px}
+  .recap-title-grid{grid-template-columns:1fr;gap:0}
+  .recaps-aside{padding:16px}
+  .recap-actions{flex-direction:column;align-items:stretch}
+  .recap-actions button{width:100%;justify-content:center;min-height:48px}
+  .recap-question{padding:16px 13px}
+  .recap-check{padding:11px}
+  .recap-small{min-height:44px;font-size:13px;flex:1}
+  .recap-saved-actions{flex-wrap:wrap}
+  .recap-new{width:100%;justify-content:center;min-height:46px}
+  .recaps-aside-heading h2{font-size:18px}
+  .recap-attempt-question{padding:17px 15px}
+  .recap-attempt-prompt{font-size:17px}
+  .recap-result{padding:15px 13px}
+  .recap-modal{padding:21px 18px}
+  .recap-modal .button-row{flex-direction:column;align-items:stretch}
+  .recap-modal .button-row button{width:100%;justify-content:center}
+  .recap-verdict{font-size:10px}
+}
+
+[data-theme="dark"] .recaps .secondary{background:#34284f;color:#eee5ff;border-color:#75658f}[data-theme="dark"] .recaps .danger{color:#ffaaa5}

@@ -18,6 +18,14 @@ Open the preview address printed by Vite. Do not open index.html directly with f
 
 Build output is `dist/`. Host that directory on an ordinary static HTTPS host. For a GitHub Pages repository subpath, build with `npm run build -- --base=/REPOSITORY/`. Vite's BASE_URL is used for OCR/PDF assets. No runtime needs this development machine or any assistant account.
 
+## Test Recaps
+
+Open **Test recaps** in navigation or **Create a test recap** on the desk. Type remembered questions and optional answers, generate an editable recap, check the wording, and save. Question detection organizes supplied text; it does not use AI or invent an answer key. Notes-only input is retained without fabricating questions.
+
+Practice hides answer keys and notes, shows supplied choices, and compares only answers marked as checked by the student. Matching ignores case and extra spaces; it is not semantic grading or proof of correctness. Unknown answers are excluded. Recaps are private to the current local profile and included in its encrypted backup. Guest recaps are temporary. Text downloads are unencrypted and contain answers. This release has no public feed, shared classroom database or cloud sync.
+
+Release verification: actual Chromium flow covers generation, review, save/reload, profile isolation, hidden keys, visible choices, checked-key matching, unverified-answer exclusion, retakes, text export and deletion after reload. Mobile-width and dark-theme screens were inspected; physical phone testing is still outstanding. The unfinished generative AI is excluded from this release.
+
 ## Implemented
 
 - Optional, one-question-at-a-time learning-profile onboarding; editable preferences.

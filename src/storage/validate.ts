@@ -10,6 +10,7 @@ import type {
   Subject,
   UpcomingTest,
 } from '../types';
+import type {TestRecap} from '../recaps';
 import { VaultError } from './errors';
 import {
   KDF_MAX_ITERATIONS,
@@ -180,6 +181,7 @@ const DATA_KEYS = [
   'sessions',
   'tests',
   'cardsReviewed',
+  'recaps',
 ] as const;
 
 function validateProfile(value: unknown): LearningProfile {
@@ -362,8 +364,17 @@ function validateUpcomingTest(value: unknown, index: number): UpcomingTest {
   };
 }
 
+function validateRecap(value:unknown,index:number):TestRecap {
+ const p=`recaps[${index}]`;const r=object(value,p,['id','title','subject','memory','notes','questions','createdAt']);
+ const questions=array(r.questions,`${p}.questions`,60).map((value,i)=>{const path=`${p}.questions[${i}]`;const q=object(value,path,['id','prompt','answer','checked','options']);const answer=text(q.answer,`${path}.answer`,2000);const checked=bool(q.checked,`${path}.checked`);if(checked&&!answer.trim())fail(path,'an empty answer cannot be checked');return {id:id(q.id,`${path}.id`),prompt:text(q.prompt,`${path}.prompt`,2000,1),answer,checked,options:textArray(q.options,`${path}.options`,8,500)};});
+ if(new Set(questions.map(q=>q.id)).size!==questions.length)fail(p,'duplicate question ids');
+ return {id:id(r.id,`${p}.id`),title:text(r.title,`${p}.title`,120,1),subject:text(r.subject,`${p}.subject`,80),memory:text(r.memory,`${p}.memory`,20000),notes:textArray(r.notes,`${p}.notes`,200,2000),questions,createdAt:num(r.createdAt,`${p}.createdAt`,0,8.64e15,true)};
+}
+
 export function validateStudyData(value: unknown): StudyData {
-  const raw = object(value, 'studyData', DATA_KEYS);
+  const raw = object(value, 'studyData', DATA_KEYS, ['recaps']);
+  const recaps = raw.recaps === undefined ? undefined : array(raw.recaps, 'recaps', 100).map(validateRecap);
+  if (recaps && new Set(recaps.map(r=>r.id)).size !== recaps.length) fail('recaps','contain a duplicate id');
   const schemaVersion = num(raw.schemaVersion, 'schemaVersion', 1, 1, true);
   const profile = validateProfile(raw.profile);
   const subjects = array(raw.subjects, 'subjects', LIMITS.subjects).map(validateSubject);
@@ -374,7 +385,7 @@ export function validateStudyData(value: unknown): StudyData {
   const tests = array(raw.tests, 'tests', LIMITS.tests).map(validateUpcomingTest);
 
   let totalPages = 0;
-  let totalText = 0;
+  let totalText = recaps?.reduce((sum,r)=>sum+r.memory.length+r.notes.join('').length+r.questions.reduce((s,q)=>s+q.prompt.length+q.answer.length+q.options.join('').length,0),0)??0;
   for (const document of documents) {
     totalPages += document.pages.length;
     for (const page of document.pages) totalText += page.text.length;
@@ -413,6 +424,7 @@ export function validateStudyData(value: unknown): StudyData {
 
   return {
     schemaVersion: schemaVersion as 1,
+    ...(recaps === undefined ? {} : {recaps}),
     profile,
     subjects,
     documents,

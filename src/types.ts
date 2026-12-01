@@ -1,3 +1,4 @@
+import type {TestRecap} from './recaps';
 export type QuizKind = 'multiple-choice'|'true-false'|'fill-blank'|'matching'|'short-answer';
 export interface LearningProfile { grade: string; subjects: string[]; challenges: string[]; preferences: string[]; explanation: 'simple'|'balanced'|'detailed'; questionFormats: QuizKind[]; studyMinutes: number; goals: string; language: string; hintsFirst: boolean; repeat: 'often'|'normal'|'less'; onboarded: boolean; }
 export interface Subject { id: string; name: string; color: string; }
@@ -9,7 +10,7 @@ export interface Question { id: string; conceptId: string; type: QuizKind; promp
 export interface AnswerResult { correct: boolean; score: number; feedback: string; expected: string; method: 'exact'|'keyword'|'matching'|'self'; }
 export interface StudySession { id: string; mode: string; subjectId?: string; startedAt: number; endedAt: number; seconds: number; attempted: number; correct: number; conceptIds: string[]; }
 export interface UpcomingTest { id: string; title: string; subjectId: string; date: string; }
-export interface StudyData { schemaVersion:1; profile: LearningProfile; subjects: Subject[]; documents: StudyDocument[]; concepts: Concept[]; progress: Record<string,ConceptProgress>; sessions: StudySession[]; tests: UpcomingTest[]; cardsReviewed: number; }
+export interface StudyData { recaps?:TestRecap[]; schemaVersion:1; profile: LearningProfile; subjects: Subject[]; documents: StudyDocument[]; concepts: Concept[]; progress: Record<string,ConceptProgress>; sessions: StudySession[]; tests: UpcomingTest[]; cardsReviewed: number; }
 export interface ExtractionProgress { file: string; stage: string; fraction: number; }
 export interface ExtractedFile { name: string; kind: StudyDocument['kind']; pages: {number:number;label:string;text:string;confidence?:number}[]; warnings: string[]; }
 export interface BookChapter { title: string; sourcePageIds: string[]; summary: string[]; characters: {name:string;evidence:string}[]; themes: string[]; events: string[]; questions: string[]; }
