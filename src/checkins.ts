@@ -1,0 +1,3 @@
+export interface DailyCheckIn {day:string;focus:string;minutes:number;updatedAt:number}
+export function dayKey(date=new Date()):string{return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
+export function saveCheckIn(entries:DailyCheckIn[],focus:string,minutes:number,date=new Date()):DailyCheckIn[]{if(!focus.trim()||focus.trim().length>160)throw new Error('Add a short study goal (up to 160 characters).');if(![5,10,15,20,30,45,60].includes(minutes))throw new Error('Choose a study time.');const entry={day:dayKey(date),focus:focus.trim(),minutes,updatedAt:date.getTime()};return [entry,...entries.filter(e=>e.day!==entry.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,366);}

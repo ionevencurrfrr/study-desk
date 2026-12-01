@@ -10,6 +10,7 @@ import type {
   Subject,
   UpcomingTest,
 } from '../types';
+import type {DailyCheckIn} from '../checkins';
 import type {TestRecap} from '../recaps';
 import { VaultError } from './errors';
 import {
@@ -182,6 +183,7 @@ const DATA_KEYS = [
   'tests',
   'cardsReviewed',
   'recaps',
+  'checkIns',
 ] as const;
 
 function validateProfile(value: unknown): LearningProfile {
@@ -364,6 +366,12 @@ function validateUpcomingTest(value: unknown, index: number): UpcomingTest {
   };
 }
 
+function validateCheckIn(value:unknown,index:number):DailyCheckIn {
+ const p=`checkIns[${index}]`;const r=object(value,p,['day','focus','minutes','updatedAt']);const day=text(r.day,`${p}.day`,10,10);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day))fail(p,'invalid date');const parsed=new Date(day+'T12:00:00Z');if(!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==day)fail(p,'invalid date');
+ const minutes=num(r.minutes,`${p}.minutes`,5,60,true);if(![5,10,15,20,30,45,60].includes(minutes))fail(p,'unsupported study time');const focus=text(r.focus,`${p}.focus`,160,1);if(!focus.trim())fail(p,'empty study goal');
+ return {day,focus,minutes,updatedAt:num(r.updatedAt,`${p}.updatedAt`,0,8.64e15,true)};
+}
 function validateRecap(value:unknown,index:number):TestRecap {
  const p=`recaps[${index}]`;const r=object(value,p,['id','title','subject','memory','notes','questions','createdAt']);
  const questions=array(r.questions,`${p}.questions`,60).map((value,i)=>{const path=`${p}.questions[${i}]`;const q=object(value,path,['id','prompt','answer','checked','options']);const answer=text(q.answer,`${path}.answer`,2000);const checked=bool(q.checked,`${path}.checked`);if(checked&&!answer.trim())fail(path,'an empty answer cannot be checked');return {id:id(q.id,`${path}.id`),prompt:text(q.prompt,`${path}.prompt`,2000,1),answer,checked,options:textArray(q.options,`${path}.options`,8,500)};});
@@ -372,7 +380,9 @@ function validateRecap(value:unknown,index:number):TestRecap {
 }
 
 export function validateStudyData(value: unknown): StudyData {
-  const raw = object(value, 'studyData', DATA_KEYS, ['recaps']);
+  const raw = object(value, 'studyData', DATA_KEYS, ['recaps','checkIns']);
+  const checkIns=raw.checkIns===undefined?undefined:array(raw.checkIns,'checkIns',366).map(validateCheckIn);
+  if(checkIns&&new Set(checkIns.map(c=>c.day)).size!==checkIns.length)fail('checkIns','duplicate days');
   const recaps = raw.recaps === undefined ? undefined : array(raw.recaps, 'recaps', 100).map(validateRecap);
   if (recaps && new Set(recaps.map(r=>r.id)).size !== recaps.length) fail('recaps','contain a duplicate id');
   const schemaVersion = num(raw.schemaVersion, 'schemaVersion', 1, 1, true);
@@ -425,6 +435,7 @@ export function validateStudyData(value: unknown): StudyData {
   return {
     schemaVersion: schemaVersion as 1,
     ...(recaps === undefined ? {} : {recaps}),
+    ...(checkIns === undefined ? {} : {checkIns}),
     profile,
     subjects,
     documents,

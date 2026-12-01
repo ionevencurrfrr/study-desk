@@ -18,6 +18,12 @@ Open the preview address printed by Vite. Do not open index.html directly with f
 
 Build output is `dist/`. Host that directory on an ordinary static HTTPS host. For a GitHub Pages repository subpath, build with `npm run build -- --base=/REPOSITORY/`. Vite's BASE_URL is used for OCR/PDF assets. No runtime needs this development machine or any assistant account.
 
+## Daily check-in
+
+The desk includes a private daily study plan: a short goal and a planned study time. A second check-in on the same device-calendar day edits that day, rather than adding another entry. An open tab notices midnight or a returning browser tab. Check-ins are not measured study time and do not add grades or streak penalties.
+
+Saved profiles include check-ins in their encrypted local data and encrypted backups. Guest check-ins are temporary. Students can remove today’s entry or clear all check-ins in Settings; the profile keeps at most 366 entries. Tests cover same-day edits, local-midnight rollover, encrypted persistence/backups, profile isolation and deletion. Mobile browser layout and the actual save/reload flow were exercised; physical-device checks remain outstanding. Shared notes and online discussions are not included in this release.
+
 ## Test Recaps
 
 Open **Test recaps** in navigation or **Create a test recap** on the desk. Type remembered questions and optional answers, generate an editable recap, check the wording, and save. Question detection organizes supplied text; it does not use AI or invent an answer key. Notes-only input is retained without fabricating questions.
