@@ -76,7 +76,7 @@ describe('VaultGate', () => {
   it('creates a real encrypted profile with only an icon and a confirmed passphrase', async () => {
     const onOpen = vi.fn();
     const { container } = render(<VaultGate onOpen={onOpen} onGuest={vi.fn()} />);
-    await screen.findByRole('heading', { name: 'Local profiles' });
+    await screen.findByRole('heading', { name: 'Your study space' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Create local profile' }));
     expect(screen.getByRole('heading', { name: 'Create a local profile' })).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe('VaultGate', () => {
 
     const onOpen = vi.fn();
     render(<VaultGate onOpen={onOpen} onGuest={vi.fn()} />);
-    await screen.findByRole('heading', { name: 'Local profiles' });
+    await screen.findByRole('heading', { name: 'Your study space' });
     fireEvent.click(screen.getByRole('button', { name: 'Restore backup' }));
 
     const file = new File([json], 'study-desk-backup.json', { type: 'application/json' });
@@ -165,3 +165,5 @@ describe('VaultGate', () => {
     expect(onGuest).toHaveBeenCalledTimes(1);
   });
 });
+
+it('offers a study-first start and keeps detailed privacy information in a disclosure',async()=>{render(<VaultGate onOpen={vi.fn()} onGuest={vi.fn()}/>);expect(await screen.findByRole('button',{name:'Start studying'})).toBeInTheDocument();const summary=screen.getByText('How your progress is saved');expect(summary.closest('details')).not.toHaveAttribute('open');});

@@ -308,21 +308,14 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
           <BookOpen size={24} aria-hidden="true" />
           <span>Study Desk</span>
         </div>
-        <p className="eyebrow">Private, local study space</p>
-        <h1>Your desk stays on this device.</h1>
-        <p className="vault-gate-intro">
-          Unlock an encrypted local profile to continue. No account, email or real name is needed.
-        </p>
+        <p className="eyebrow">Small sessions. Big lightbulb moments.</p>
+        <h1>Less staring.<br/><span>More knowing.</span></h1>
+        <p className="vault-gate-intro">Turn your notes into flashcards, quizzes and your next “oh, I get it.”</p>
+        <div className="welcome-actions"><button className="primary welcome-start" onClick={() => {startPanel('create');setTimeout(()=>document.querySelector('.vault-form')?.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}),30);}} disabled={busy}>Start studying <span aria-hidden="true">↗</span></button><p>Your own profile. Your progress, saved.</p></div>
+        <div className="welcome-modes" aria-label="Study tools"><span className="mode-lilac"><BookMarked size={20}/>Flashcards</span><span className="mode-peach"><Notebook size={20}/>Quizzes</span><span className="mode-mint"><Compass size={20}/>Cram sessions</span></div>
       </header>
 
-      <div className="vault-warning" role="note">
-        <ShieldAlert size={18} aria-hidden="true" />
-        <p>
-          Shared device? Profiles are encrypted, but browser storage is visible to anyone who can use this
-          browser. There is no password recovery: if you forget the passphrase, the encrypted profile cannot
-          be opened.
-        </p>
-      </div>
+      <details className="save-explainer"><summary><ShieldCheck size={16}/>How your progress is saved</summary><p>Each profile saves its own material and progress on this browser. Choose your icon and unlock it when you return. No cloud sync: export a backup to move devices. On shared devices, lock when you finish. Keep your passphrase safe—there is no reset link.</p></details>
 
       {error && (
         <div className="error-banner" role="alert">
@@ -338,8 +331,8 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       <section className="vault-panel" aria-labelledby="profiles-heading" aria-busy={vaults === null || busy}>
         <div className="vault-panel-heading">
           <div>
-            <h2 id="profiles-heading">Local profiles</h2>
-            <p className="muted">Each profile is a separate AES-256-GCM encrypted vault in this browser.</p>
+            <h2 id="profiles-heading">Your study space</h2>
+            <p className="muted">Pick your profile to continue where you left off.</p>
           </div>
           <button type="button" className="quiet" onClick={() => startPanel('import')} disabled={busy}>
             <Upload size={18} aria-hidden="true" /> Restore backup
@@ -353,8 +346,8 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
         ) : vaults.length === 0 ? (
           <div className="vault-empty">
             <HardDrive size={28} aria-hidden="true" />
-            <h3>No local profiles yet</h3>
-            <p>Create an encrypted profile to keep materials, review progress and sessions on this device.</p>
+            <h3>Make it yours.</h3>
+            <p>One profile for each person. Notes, scores and review progress stay separate.</p>
           </div>
         ) : (
           <ul className="vault-list" aria-label="Encrypted local profiles">
@@ -650,8 +643,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
             <UserRoundX size={18} aria-hidden="true" /> Or try a guest desk
           </h2>
           <p className="muted">
-            Guest work is ephemeral: it is lost when the tab closes or reloads. Add material and answer
-            questions without saving progress.
+            Just looking? Guest mode does not save. Your work disappears when you close or reload this tab.
           </p>
         </div>
         <button type="button" className="quiet" onClick={onGuest} disabled={busy}>

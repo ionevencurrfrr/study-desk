@@ -1,5 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe,it,expect,vi } from 'vitest';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { describe,it,expect,vi,afterEach } from 'vitest';
+afterEach(cleanup);
 import { Onboarding } from './Onboarding';
 import { createStudyData } from '../data';
 describe('one-question onboarding',()=>{
@@ -12,3 +13,5 @@ describe('one-question onboarding',()=>{
   expect(screen.getByRole('heading',{name:'What subjects are on your desk?'})).toBeInTheDocument();
  });
 });
+
+it('can keep a default profile and personalize later',()=>{const done=vi.fn();render(<Onboarding initial={createStudyData().profile} onDone={done}/>);fireEvent.click(screen.getByRole('button',{name:'Personalize later'}));expect(done).toHaveBeenCalledWith(expect.objectContaining({onboarded:true,studyMinutes:15}));});

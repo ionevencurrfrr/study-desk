@@ -63,7 +63,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function object(value: unknown, path: string, keys: readonly string[]): Record<string, unknown> {
+function object(value: unknown, path: string, keys: readonly string[], optionalKeys: readonly string[] = []): Record<string, unknown> {
   if (!isRecord(value)) fail(path, 'expected an object');
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) fail(path, 'unexpected prototype');
@@ -73,7 +73,7 @@ function object(value: unknown, path: string, keys: readonly string[]): Record<s
     if (!allowed.has(key)) fail(`${path}.${key}`, 'unexpected field');
   }
   for (const key of keys) {
-    if (!Object.prototype.hasOwnProperty.call(value, key)) fail(`${path}.${key}`, 'missing');
+    if (!optionalKeys.includes(key) && !Object.prototype.hasOwnProperty.call(value, key)) fail(`${path}.${key}`, 'missing');
   }
   return value;
 }
@@ -213,7 +213,7 @@ function validateSubject(value: unknown, index: number): Subject {
 }
 
 function validatePage(value: unknown, path: string, documentId: string): SourcePage {
-  const raw = object(value, path, ['id', 'documentId', 'number', 'label', 'text', 'confidence']);
+  const raw = object(value, path, ['id', 'documentId', 'number', 'label', 'text', 'confidence'], ['confidence']);
   const pageDocumentId = id(raw.documentId, `${path}.documentId`);
   if (pageDocumentId !== documentId) fail(`${path}.documentId`, 'does not match its document');
   return {
@@ -284,7 +284,7 @@ function validateConcept(value: unknown, index: number): Concept {
 }
 
 function validateProgress(value: unknown, path: string): ConceptProgress {
-  const raw = object(value, path, PROGRESS_KEYS);
+  const raw = object(value, path, PROGRESS_KEYS, ['lastMistake']);
   const attempts = num(raw.attempts, `${path}.attempts`, 0, 1_000_000, true);
   const correct = num(raw.correct, `${path}.correct`, 0, attempts, true);
   return {
@@ -331,7 +331,7 @@ function validateSession(value: unknown, index: number): StudySession {
     'attempted',
     'correct',
     'conceptIds',
-  ]);
+  ], ['subjectId']);
   const startedAt = num(raw.startedAt, `${path}.startedAt`, 0, 8.64e15, true);
   const endedAt = num(raw.endedAt, `${path}.endedAt`, 0, 8.64e15, true);
   if (endedAt < startedAt) fail(`${path}.endedAt`, 'is before the start');
