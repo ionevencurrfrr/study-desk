@@ -96,7 +96,7 @@ describe('checkAnswer', () => {
     expect(perfect.score).toBe(1);
     expect(perfect.method).toBe('keyword');
     expect(perfect.feedback).toMatch(/keyword/i);
-    expect(perfect.feedback).toMatch(/cannot judge|not a judgement|not a judgment/i);
+    expect(perfect.feedback).toMatch(/only checks key words, not meaning/i);
 
     expect(empty.correct).toBe(false);
     expect(empty.score).toBe(0);
@@ -104,7 +104,7 @@ describe('checkAnswer', () => {
 
     expect(partial.score).toBeGreaterThanOrEqual(0);
     expect(partial.score).toBeLessThanOrEqual(1);
-    expect(partial.feedback).toMatch(/model answer/i);
+    expect(partial.feedback).toMatch(/example answer/i);
   });
 
   it('never claims AI understanding and never mutates the question', () => {

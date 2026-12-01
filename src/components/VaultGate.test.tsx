@@ -123,7 +123,7 @@ describe('VaultGate', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restore backup' }));
 
     const file = new File([json], 'study-desk-backup.json', { type: 'application/json' });
-    fireEvent.change(screen.getByLabelText('Encrypted backup file'), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [file] } });
     expect(await screen.findByText(/Selected/)).toHaveTextContent('study-desk-backup.json');
     fireEvent.change(screen.getByLabelText('Backup password'), {
       target: { value: 'backup passphrase' },

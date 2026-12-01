@@ -26,9 +26,9 @@ function exactResult(
 
 function keywordFeedback(score: number, matched: number, total: number): string {
   if (score === 1) {
-    return `Keyword check passed: all ${total} key terms appear. This is only a keyword check — it cannot judge whether your explanation is correct. Compare with the model answer.`;
+    return `Keyword check passed: all ${total} key terms appear. This only checks key words, not meaning. Compare your answer with the example answer.`;
   }
-  return `Keyword check: ${matched} of ${total} key terms appear. This cannot judge meaning or wording — compare with the model answer and add the missing ideas.`;
+  return `Keyword check: ${matched} of ${total} key terms appear. This cannot check meaning. Compare with the example answer and add any ideas you missed.`;
 }
 
 function checkShortAnswer(question: Question, answer: string): AnswerResult {
@@ -38,7 +38,7 @@ function checkShortAnswer(question: Question, answer: string): AnswerResult {
     return {
       correct: false,
       score: 0,
-      feedback: 'No answer was entered. Write a short explanation, then compare it with the model answer.',
+      feedback: 'No answer was entered. Write a short answer, then compare it with the example answer.',
       expected,
       method: 'keyword',
     };
@@ -67,7 +67,7 @@ function checkMatching(question: Question, answer: string): AnswerResult {
     correct: false,
     score: 0,
     feedback:
-      'That answer could not be read as a complete matching. Match every item on both sides, then submit the full mapping.',
+      'Match every item on both sides, then check your answers.',
     expected,
     method: 'matching',
   });
@@ -102,7 +102,7 @@ function checkMatching(question: Question, answer: string): AnswerResult {
     correct,
     score,
     feedback: correct
-      ? `All ${pairs.length} pairs match the source. Correct.`
+      ? `All ${pairs.length} pairs match your notes. Correct.`
       : `Not quite. Check these terms: ${mismatched.join(', ')}. ${matched} of ${pairs.length} pairs were right.`,
     expected,
     method: 'matching',
@@ -127,7 +127,7 @@ function checkTrueFalse(question: Question, answer: string): AnswerResult {
     return {
       correct: false,
       score: 0,
-      feedback: 'Please answer true or false — that response is ambiguous.',
+      feedback: 'Please choose true or false.',
       expected,
       method: 'exact',
     };
@@ -136,8 +136,8 @@ function checkTrueFalse(question: Question, answer: string): AnswerResult {
   return exactResult(
     said === normalizeQuestionText(expected),
     expected,
-    `Not quite. The source makes this statement ${normalizeQuestionText(expected)}.`,
-    'Correct — that matches the source.',
+    `Not quite. Your notes make this statement ${normalizeQuestionText(expected)}.`,
+    'Correct—that matches your notes.',
   );
 }
 
@@ -168,7 +168,7 @@ export function checkAnswer(question: Question, answer: string): AnswerResult {
   return exactResult(
     correct,
     expected,
-    'Not quite. Compare your answer with the expected one and review the source sentence.',
-    'Correct — that matches the source.',
+    'Not quite. Compare your answer with the answer shown and check your notes.',
+    'Correct—that matches your notes.',
   );
 }

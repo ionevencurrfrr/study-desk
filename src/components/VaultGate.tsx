@@ -56,17 +56,17 @@ function friendlyError(error: unknown): string {
       case 'invalid-passphrase':
         return error.message.replace(/passphrase/gi, 'password');
       case 'not-found':
-        return 'That local profile is no longer on this device. Reload the profile list and try again.';
+        return 'That account is no longer on this device. Reload the page and try again.';
       case 'quota-exceeded':
-        return 'This browser has no space left for the encrypted profile. Free some storage, then try again.';
+        return 'This browser has no space left. Free up some space and try again.';
       case 'storage-unavailable':
         return 'This browser could not open local storage. Private browsing or blocked site data can cause this.';
       case 'unsupported-crypto':
-        return 'This browser does not provide the encryption this app needs. Try a current browser.';
+        return 'This browser cannot safely save your account. Try updating your browser.';
       case 'invalid-import':
         return `${error.message} Choose the .json backup created by Study Desk and enter the password used when it was exported.`;
       case 'tampered':
-        return 'The encrypted profile could not be verified. It may have been changed or damaged, so it was left locked.';
+        return 'This account file could not be opened safely. It may have been changed or damaged.';
       default:
         return error.message;
     }
@@ -227,7 +227,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
 
   async function restore() {
     if (!backupJson) {
-      setError('Choose the encrypted .json backup first.');
+      setError('Choose your backup file first.');
       return;
     }
     if (!passphrase) {
@@ -270,7 +270,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       setPassphrase('');
       downloadText(json, `study-desk-encrypted-backup-${new Date().toISOString().slice(0, 10)}.json`);
       if (alive.current) {
-        setNotice('Encrypted backup downloaded. Keep its password safe — without it the file cannot be restored.');
+        setNotice('Backup saved. Keep your password—you need it to open the backup.');
       }
     } catch (exportError) {
       setError(friendlyError(exportError));
@@ -293,7 +293,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       setSelectedId(list[0]?.id ?? null);
       setPanel(null);
       setPassphrase('');
-      setNotice('The encrypted profile was deleted from this browser.');
+      setNotice('This account was deleted from this browser.');
     } catch (deleteError) {
       setError(friendlyError(deleteError));
     } finally {
@@ -350,7 +350,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
             <p>One profile for each person. Notes, scores and review progress stay separate.</p>
           </div>
         ) : (
-          <ul className="vault-list" aria-label="Encrypted local profiles">
+          <ul className="vault-list" aria-label="Saved accounts">
             {vaults.map((vault) => (
               <li key={vault.id}>
                 <button
@@ -420,7 +420,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
                 }}
                 disabled={busy}
               >
-                <Download size={18} aria-hidden="true" /> Encrypted backup
+                <Download size={18} aria-hidden="true" /> Save a copy
               </button>
               <button
                 type="button"
@@ -447,9 +447,9 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
               void downloadBackup();
             }}
           >
-            <h3>Back up this encrypted profile</h3>
+            <h3>Save a copy of your account</h3>
             <p className="field-hint">
-              The download stays encrypted with your password. No study text is included in
+              Your password keeps the backup safe. Your notes are not included in
               the filename.
             </p>
             <label className="field">
@@ -463,7 +463,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
             </label>
             <div className="vault-actions">
               <button type="submit" className="primary" disabled={busy}>
-                {action === 'export' ? 'Preparing encrypted backup…' : 'Download encrypted backup'}
+                {action === 'export' ? 'Saving your copy…' : 'Download backup'}
               </button>
               <button type="button" className="quiet" onClick={resetForms} disabled={busy}>
                 Cancel
@@ -476,8 +476,8 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
           <div className="vault-form vault-danger" role="group" aria-labelledby="delete-heading">
             <h3 id="delete-heading">Delete this profile?</h3>
             <p>
-              This removes the selected encrypted profile and everything in it from this browser. It cannot be
-              undone and cannot be recovered without an encrypted backup.
+              This deletes this account and its notes from this browser. It cannot be
+              undone. You would need a saved backup to get it back.
             </p>
             <p className="warning-banner">
               This is a delete action, not a security guarantee: anyone who can use this browser could erase
@@ -580,12 +580,12 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
               void restore();
             }}
           >
-            <h2>Restore an encrypted backup</h2>
+            <h2>Open a saved backup</h2>
             <p className="muted">
               Restoring creates a new local profile. It never overwrites a profile already on this device.
             </p>
             <label className="field">
-              Encrypted backup file
+              Backup file
               <input
                 ref={fileInput}
                 type="file"
@@ -595,7 +595,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
             </label>
             {backupName && (
               <p className="field-hint">
-                Selected <strong>{backupName}</strong>. The file remains encrypted until it is restored.
+                Selected <strong>{backupName}</strong>. Your password keeps this file safe.
               </p>
             )}
             <label className="field">
@@ -651,7 +651,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       </section>
 
       <p className="privacy-line">
-        <ShieldCheck size={16} aria-hidden="true" /> Encryption happens in this browser. Passwords and study
+        <ShieldCheck size={16} aria-hidden="true" /> Your password protects your account. Passwords and study
         data are never sent to a server.
       </p>
     </main>

@@ -58,7 +58,7 @@ function extensionOf(name: string): string {
 function unsupportedMessage(file: File): string | null {
   const ext = extensionOf(file.name);
   if (LEGACY_EXTENSIONS.has(ext)) {
-    return `${file.name}: legacy ${ext.startsWith('doc') ? 'Word .doc' : 'PowerPoint .ppt'} files cannot be read here. Export it as ${ext.startsWith('doc') ? '.docx' : '.pptx'} or PDF, then add it again.`;
+    return `${file.name}: old ${ext.startsWith('doc') ? 'Word .doc' : 'PowerPoint .ppt'} files cannot be read here. Save it as ${ext.startsWith('doc') ? '.docx' : '.pptx'} or PDF, then add it again.`;
   }
   if (SUPPORTED_EXTENSIONS.has(ext) || SUPPORTED_MIME.test(file.type)) return null;
   return `${file.name}: unsupported file type. Add a PDF, PNG/JPG image, DOCX, PPTX or plain-text file.`;
@@ -181,7 +181,7 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
     const controller = new AbortController();
     abortRef.current = controller;
     setStage('extracting');
-    setProgress({ file: supported[0].name, stage: 'Preparing local extraction', fraction: 0 });
+    setProgress({ file: supported[0].name, stage: 'Reading your file', fraction: 0 });
     try {
       const extracted = await extractFiles(
         supported,
@@ -202,11 +202,11 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
       if (!mounted.current) return;
       setStage('idle');
       if (controller.signal.aborted || (extractError instanceof ExtractionError && extractError.code === 'cancelled')) {
-        setNotice('Extraction cancelled. Nothing was added.');
+        setNotice('Stopped. Nothing was added.');
       } else if (extractError instanceof ExtractionError) {
         setError(extractError.message);
       } else {
-        setError(extractError instanceof Error ? extractError.message : 'Extraction failed.');
+        setError(extractError instanceof Error ? extractError.message : 'Could not read this file. Try again.');
       }
     } finally {
       if (mounted.current && abortRef.current === controller) {
@@ -242,7 +242,7 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
     abortRef.current = null;
     setProgress(null);
     setStage('idle');
-    setNotice('Extraction cancelled. Nothing was added.');
+    setNotice('Stopped. Nothing was added.');
   }
 
   function updateReviewName(index: number, name: string) {
@@ -326,7 +326,7 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
           <p className="eyebrow">Add and review</p>
           <h1 id="library-heading">Your study materials</h1>
           <p className="muted">
-            Files are read on this device. You review the extracted pages before anything is saved to your
+            Your files stay on this device. Check the text before saving it to your
             profile.
           </p>
         </div>
@@ -351,7 +351,7 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
           <h2 id="add-heading">
             <FileUp size={20} aria-hidden="true" /> Add material
           </h2>
-          <p className="muted">PDF, scanned image with OCR, DOCX, PPTX, or plain text.</p>
+          <p className="muted">PDFs, photos, Word files, slides or pasted notes.</p>
         </div>
 
         <div
@@ -395,7 +395,7 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
             }}
           />
           <p className="field-hint">
-            Legacy .doc or .ppt? Export it as .docx or PDF first. Files are never uploaded to a server.
+            Old Word or PowerPoint file? Save it as a PDF first. Your files stay on this device.
           </p>
         </div>
 
@@ -405,18 +405,18 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
               <LoaderCircle size={18} className="spin" aria-hidden="true" />
               <span>
                 {progress?.file ? `${progress.file} — ` : ''}
-                {progress?.stage ?? 'Preparing local extraction'}
+                {progress?.stage ?? 'Reading your file'}
               </span>
               <strong>{Math.round((progress?.fraction ?? 0) * 100)}%</strong>
             </div>
             <progress
               className="extraction-progress"
-              aria-label="Extraction progress"
+              aria-label="File progress"
               max={100}
               value={Math.round((progress?.fraction ?? 0) * 100)}
             />
             <button type="button" className="quiet" onClick={cancelExtraction}>
-              Cancel extraction
+              Stop reading
             </button>
           </div>
         )}
@@ -453,13 +453,13 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
           <div className="review-heading">
             <div>
               <p className="eyebrow">Step 2 of 2</p>
-              <h2 id="review-heading">Review extracted text</h2>
+              <h2 id="review-heading">Check your text</h2>
               <p className="muted">
-                Check each page before saving. OCR and layout conversion can be imperfect; edits stay local.
+                Check the words before saving. Reading photos and files can miss things. You can fix the text here.
               </p>
             </div>
             <span className="library-count">
-              {reviewFiles.reduce((total, file) => total + fileWords(file), 0).toLocaleString()} source words
+              {reviewFiles.reduce((total, file) => total + fileWords(file), 0).toLocaleString()} words
             </span>
           </div>
 
@@ -510,7 +510,7 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
                       <span>
                         {wordCount(page.text).toLocaleString()} words
                         {typeof page.confidence === 'number' && page.confidence < 0.8
-                          ? ` · OCR confidence ${Math.round(page.confidence * 100)}% — check this page`
+                          ? ` · Text reading score ${Math.round(page.confidence * 100)}% — check this page`
                           : ''}
                       </span>
                     </span>
@@ -598,7 +598,7 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
       <section className="materials-panel" aria-labelledby="materials-heading">
         <div className="materials-heading">
           <h2 id="materials-heading">Saved materials</h2>
-          <p className="muted">Only source words are counted here — no estimates or invented summaries.</p>
+          These word counts come from your files.
         </div>
 
         {materials.length === 0 ? (
@@ -627,7 +627,7 @@ export function Library({ data, onAdd, onDelete, onSelect, onSubjectAdd }: Libra
                       <span>
                         {subjectNameFor(document.subjectId)} · {document.kind.toUpperCase()} ·{' '}
                         {document.pages.length} {document.pages.length === 1 ? 'page' : 'pages'} ·{' '}
-                        {words.toLocaleString()} source words · added {formatDate(document.createdAt)}
+                        {words.toLocaleString()} words · added {formatDate(document.createdAt)}
                       </span>
                       {document.warnings.length > 0 && (
                         <span className="material-warning">

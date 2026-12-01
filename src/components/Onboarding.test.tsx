@@ -14,4 +14,4 @@ describe('one-question onboarding',()=>{
  });
 });
 
-it('can keep a default profile and personalize later',()=>{const done=vi.fn();render(<Onboarding initial={createStudyData().profile} onDone={done}/>);fireEvent.click(screen.getByRole('button',{name:'Personalize later'}));expect(done).toHaveBeenCalledWith(expect.objectContaining({onboarded:true,studyMinutes:15}));});
+it('can keep a default profile and personalize later',()=>{const done=vi.fn();render(<Onboarding initial={createStudyData().profile} onDone={done}/>);fireEvent.click(screen.getByRole('button',{name:'Skip setup'}));expect(done).toHaveBeenCalledWith(expect.objectContaining({onboarded:true,studyMinutes:15}));});
