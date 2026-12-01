@@ -30,7 +30,7 @@ Build output is `dist/`. Host that directory on an ordinary static HTTPS host. F
 
 ## Verification snapshot
 
-99 automated tests passed. Production build passed. Chromium browser flow passed: guest onboarding; PDF/image OCR/DOCX/PPTX batch extraction and save; flashcard grading; all five quiz formats render from real source concepts; cram start; progress view; 390px mobile layout without horizontal overflow; theme toggle. No page errors or external network requests were observed during that tested flow. These are bounded tests, not an exhaustive audit. Physical iPhone/Chromebook testing and a live deployment are still outstanding.
+99 automated tests passed. Production build passed. Chromium browser flow passed: guest onboarding; PDF/image OCR/DOCX/PPTX batch extraction and save; flashcard grading; all five quiz formats render from real source concepts; cram start; progress view; 390px mobile layout without horizontal overflow; theme toggle. No page errors or external network requests were observed during that tested flow. These are bounded tests, not an exhaustive audit. The same flow passed on the live GitHub Pages HTTPS deployment, with zero browser page errors and no off-origin requests. Physical iPhone/Chromebook testing remains outstanding.
 
 ## Privacy and security boundaries
 
@@ -49,7 +49,9 @@ No student cloud accounts are included. Before adding cloud accounts, submission
 
 ## Costs and deployment status
 
-No paid APIs, subscriptions, payment processing or paid infrastructure have been configured. Software runs locally at no API cost. A free public host is planned but **no live deployment has been verified**. Provider free-tier limits and terms must be checked at publication; no claim of unlimited or permanently free hosting is made. OCR assets are self-hosted and add approximately 27 MB to the deployment, fetched only when used.
+No paid APIs, subscriptions, payment processing or paid infrastructure have been configured. Software runs locally at no API cost. The public GitHub Pages HTTPS deployment is verified and uses a public repository. No claim of unlimited or permanently free hosting is made. Review provider limits and commercial-use terms before scaling or introducing monetization. OCR assets are self-hosted and add approximately 27 MB to the deployment, fetched only when used.
+
+The source branch is `main`; the static deployment branch is `gh-pages`. Updating source alone does not publish a new build. Run the tests, prepare assets, build with `--base=/study-desk/`, then publish only `dist/` plus `.nojekyll` to the deployment branch using an authorized Git identity. Exclude the development-only OCR probe from the release. Verify the public release identity and repeat the browser smoke test after publication. Runtime deployment needs no GitHub token in browser files.
 
 ## Future development
 
