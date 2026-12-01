@@ -1,0 +1,14 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+.cache/
+.env*
+*.log
+research/
+public/vendor/
+public/models/
+*.tsbuildinfo
+src/components/*.test-draft.txt
+.ocr-probe.mjs
+public/ocr-probe.html

@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>probe</title>
+<script type="module">
+import { extractFiles, terminateOcr } from '/src/import/index.ts';
+const getFile = async (name, type) => new File([await (await fetch('/src/import/fixtures/' + name)).blob()], name, { type });
+window.runProbe = async () => {
+  const out = {};
+  const png = await getFile('water-cycle.png', 'image/png');
+  let t = performance.now();
+  const [img] = await extractFiles([png]);
+  out.image = { ms: Math.round(performance.now() - t), text: img.pages[0].text.slice(0, 160), confidence: img.pages[0].confidence, warnings: img.warnings };
+  const [scan] = await extractFiles([await getFile('scanned.pdf', 'application/pdf')]);
+  out.scannedPdf = { pages: scan.pages.length, text: scan.pages[0].text.slice(0, 160), confidence: scan.pages[0].confidence, warnings: scan.warnings };
+  const [text] = await extractFiles([await getFile('text.pdf', 'application/pdf')]);
+  out.textPdf = { pages: text.pages.length, text: text.pages[0].text.slice(0, 80) };
+  const [docx] = await extractFiles([await getFile('ecosystems.docx', '')]);
+  out.docx = { labels: docx.pages.map((p) => p.label), text: docx.pages[0].text.slice(0, 60) };
+  const [pptx] = await extractFiles([await getFile('physics.pptx', '')]);
+  out.pptx = { labels: pptx.pages.map((p) => p.label), notes: pptx.pages[2].text.includes('Speaker notes:') };
+  const [txt] = await extractFiles([new File(['Tides rise and fall.'], 'notes.txt', { type: 'text/plain' })]);
+  out.text = txt.pages[0].text;
+  const ac = new AbortController();
+  const job = extractFiles([png], undefined, ac.signal);
+  setTimeout(() => ac.abort(), 60);
+  try { await job; out.cancel = 'resolved'; } catch (e) { out.cancel = e.code; }
+  await terminateOcr();
+  out.resources = performance.getEntriesByType('resource').map((r) => new URL(r.name).origin + new URL(r.name).pathname).filter((p) => p.includes('vendor'));
+  return out;
+};
+window.probeReady = true;
+</script>

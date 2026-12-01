@@ -1,0 +1,60 @@
+# Study Desk
+
+Standalone, local-first study application. React + TypeScript + Vite. No backend, account service, analytics, advertising, billing or AI API key. This build offers **source-based study tools, not generative AI**.
+
+## Run and maintain
+
+Use a supported Node.js release compatible with the locked dependencies.
+
+```sh
+npm ci
+npm run prepare:assets
+npm test
+npm run build
+npm run preview -- --port 4177
+```
+
+Open the preview address printed by Vite. Do not open index.html directly with file://. HTTPS or localhost is required for browser cryptography. Run `node scripts/browser-check.mjs` against port 4177 after installing Playwright Chromium with `npx playwright install chromium --only-shell`.
+
+Build output is `dist/`. Host that directory on an ordinary static HTTPS host. For a GitHub Pages repository subpath, build with `npm run build -- --base=/REPOSITORY/`. Vite's BASE_URL is used for OCR/PDF assets. No runtime needs this development machine or any assistant account.
+
+## Implemented
+
+- Optional, one-question-at-a-time learning-profile onboarding; editable preferences.
+- Encrypted local browser profiles, locking, encrypted backup export/import, deletion, ephemeral guest mode.
+- Local PDF text, scanned PDF/image English OCR, DOCX, PPTX and text extraction, progress/cancellation, editable review before saving.
+- Evidence-linked concept extraction, source lookup tutor, study prompts and mnemonic cues.
+- Flashcards, five question formats, mixed-format practice tests, notes, chapter excerpts, local-voice speech and printing.
+- Performance-based review priorities, spaced practice, cram budgets, real active-time tracking, session history and upcoming tests.
+- Responsive interface, light/dark themes, source viewer, feedback download.
+
+## Verification snapshot
+
+99 automated tests passed. Production build passed. Chromium browser flow passed: guest onboarding; PDF/image OCR/DOCX/PPTX batch extraction and save; flashcard grading; all five quiz formats render from real source concepts; cram start; progress view; 390px mobile layout without horizontal overflow; theme toggle. No page errors or external network requests were observed during that tested flow. These are bounded tests, not an exhaustive audit. Physical iPhone/Chromebook testing and a live deployment are still outstanding.
+
+## Privacy and security boundaries
+
+Saved study content uses AES-GCM and a passphrase-derived key in IndexedDB. Passphrases are not transmitted or stored. A local profile's icon and timestamps are unencrypted. Guest content is not persisted. A shared unlocked session is visible to anyone using it. There is no password recovery. Malicious extensions, compromised devices and known passphrases are outside the protection offered. Browser eviction can remove data; export backups. Deletion cannot remove copies elsewhere or guarantee forensic erasure. Hosting providers may retain standard IP/access logs.
+
+No student cloud accounts are included. Before adding cloud accounts, submissions, analytics, school integrations or under-13 personal-information collection, obtain a qualified COPPA/FERPA/state-law review. This project does not claim legal certification. Do not bypass school security policies. Ask administrators to approve the ordinary educational HTTPS host.
+
+## Current limitations
+
+- Generative AI is **not enabled**. Extractive responses are labeled; they do not paraphrase freely, translate, produce reliable original analogies or provide full literary analysis.
+- Short-answer checks use keywords and can misgrade. Matching/true-false are constrained by available source facts. Practice mastery is an estimate, not a school-grade prediction.
+- OCR is English-only; handwriting, math notation, complex layouts and poor scans may fail. Review source text. Legacy DOC/PPT must be converted. ZIP and file size limits are enforced.
+- No cloud sync or multi-user server accounts; profiles are local to this browser/origin. Guest exports are disabled. Downloaded encrypted backups require the original passphrase.
+- Read-aloud requires an installed local voice. On-device AI and physical-device compatibility have not been verified.
+- Feedback is downloaded, not sent to an operator. Automatic feedback collection is not implemented.
+
+## Costs and deployment status
+
+No paid APIs, subscriptions, payment processing or paid infrastructure have been configured. Software runs locally at no API cost. A free public host is planned but **no live deployment has been verified**. Provider free-tier limits and terms must be checked at publication; no claim of unlimited or permanently free hosting is made. OCR assets are self-hosted and add approximately 27 MB to the deployment, fetched only when used.
+
+## Future development
+
+1. Fix remaining accessibility and persistence edge cases; add browser regression coverage for locked-profile reload/export/import and interrupted saving.
+2. Add an optional genuine on-device model with explicit download/memory consent, worker isolation, cancel/lock cleanup, pinned assets, licensing review and real supported-device inference tests. Keep lightweight mode available.
+3. Validate teaching usefulness with consenting testers before making learning-outcome claims.
+4. Introduce accounts/sync only after privacy/security review, data retention policies and relevant parent/school arrangements.
+5. Consider teacher tools and business models only after validation. Review the hosting provider's commercial-use terms before commercialization. No billing is included now.
