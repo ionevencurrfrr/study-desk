@@ -54,12 +54,12 @@ describe('VaultGate', () => {
     expect(container.textContent).not.toContain('a quiet correct passphrase');
 
     // The only passphrase input present is the unlock field; enter a wrong one first.
-    fireEvent.change(screen.getByLabelText('Passphrase'), { target: { value: 'the wrong passphrase' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'the wrong passphrase' } });
     fireEvent.click(screen.getByRole('button', { name: 'Unlock profile' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Incorrect passphrase/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Incorrect password/i);
     expect(onOpen).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText('Passphrase'), {
+    fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'a quiet correct passphrase' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Unlock profile' }));
@@ -70,7 +70,7 @@ describe('VaultGate', () => {
     expect(key).toMatchObject({ type: 'secret', extractable: false, algorithm: { name: 'AES-GCM' } });
     expect(openedData.documents[0].pages[0].text).toContain('PRIVATE-LECTURE-MARKER');
     // The passphrase is cleared as soon as the key is handed over.
-    expect(screen.getByLabelText('Passphrase')).toHaveValue('');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
   });
 
   it('creates a real encrypted profile with only an icon and a confirmed passphrase', async () => {
@@ -78,26 +78,26 @@ describe('VaultGate', () => {
     const { container } = render(<VaultGate onOpen={onOpen} onGuest={vi.fn()} />);
     await screen.findByRole('heading', { name: 'Your study space' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create local profile' }));
-    expect(screen.getByRole('heading', { name: 'Create a local profile' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByRole('heading', { name: 'Create account' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/real name|date of birth|birthday|school name|email/i)).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Passphrase \(at least 8 characters\)/), {
+    fireEvent.change(screen.getByLabelText(/Password \(at least 8 characters\)/), {
       target: { value: 'short' },
     });
-    fireEvent.change(screen.getByLabelText('Confirm passphrase'), { target: { value: 'short' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create encrypted profile' }));
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'short' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/at least 8 characters/i);
     expect(await listVaults()).toHaveLength(0);
 
-    fireEvent.change(screen.getByLabelText(/Passphrase \(at least 8 characters\)/), {
+    fireEvent.change(screen.getByLabelText(/Password \(at least 8 characters\)/), {
       target: { value: 'a memorable local passphrase' },
     });
-    fireEvent.change(screen.getByLabelText('Confirm passphrase'), {
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
       target: { value: 'a memorable local passphrase' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'leaf icon' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create encrypted profile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(1));
     const [, key, data] = onOpen.mock.calls[0];
@@ -125,7 +125,7 @@ describe('VaultGate', () => {
     const file = new File([json], 'study-desk-backup.json', { type: 'application/json' });
     fireEvent.change(screen.getByLabelText('Encrypted backup file'), { target: { files: [file] } });
     expect(await screen.findByText(/Selected/)).toHaveTextContent('study-desk-backup.json');
-    fireEvent.change(screen.getByLabelText('Backup passphrase'), {
+    fireEvent.change(screen.getByLabelText('Backup password'), {
       target: { value: 'backup passphrase' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Restore profile' }));
@@ -167,3 +167,5 @@ describe('VaultGate', () => {
 });
 
 it('offers a study-first start and keeps detailed privacy information in a disclosure',async()=>{render(<VaultGate onOpen={vi.fn()} onGuest={vi.fn()}/>);expect(await screen.findByRole('button',{name:'Start studying'})).toBeInTheDocument();const summary=screen.getByText('How your progress is saved');expect(summary.closest('details')).not.toHaveAttribute('open');});
+
+it('uses simple account and password wording while keeping local-saving clear',async()=>{render(<VaultGate onOpen={vi.fn()} onGuest={vi.fn()}/>);fireEvent.click(await screen.findByRole('button',{name:'Create account'}));expect(screen.getByLabelText('Password (at least 8 characters)',{exact:true})).toBeInTheDocument();expect(screen.getByLabelText('Confirm password',{exact:true})).toBeInTheDocument();expect(screen.getByRole('button',{name:'Create account'})).toBeInTheDocument();expect(screen.getByText('Your account and progress are saved on this device.')).toBeInTheDocument();});

@@ -54,7 +54,7 @@ function friendlyError(error: unknown): string {
   if (error instanceof VaultError) {
     switch (error.code) {
       case 'invalid-passphrase':
-        return error.message;
+        return error.message.replace(/passphrase/gi, 'password');
       case 'not-found':
         return 'That local profile is no longer on this device. Reload the profile list and try again.';
       case 'quota-exceeded':
@@ -64,7 +64,7 @@ function friendlyError(error: unknown): string {
       case 'unsupported-crypto':
         return 'This browser does not provide the encryption this app needs. Try a current browser.';
       case 'invalid-import':
-        return `${error.message} Choose the .json backup created by Study Desk and enter the passphrase used when it was exported.`;
+        return `${error.message} Choose the .json backup created by Study Desk and enter the password used when it was exported.`;
       case 'tampered':
         return 'The encrypted profile could not be verified. It may have been changed or damaged, so it was left locked.';
       default:
@@ -162,7 +162,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       return;
     }
     if (!passphrase) {
-      setError('Enter the passphrase for this profile.');
+      setError('Enter your password.');
       return;
     }
     setAction('unlock');
@@ -183,11 +183,11 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
 
   async function create() {
     if (passphrase.length < 8) {
-      setError('Use a passphrase of at least 8 characters. Longer is stronger.');
+      setError('Use a password with at least 8 characters.');
       return;
     }
     if (passphrase !== confirm) {
-      setError('The two passphrases do not match.');
+      setError('The passwords do not match.');
       return;
     }
     setAction('create');
@@ -231,7 +231,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       return;
     }
     if (!passphrase) {
-      setError('Enter the passphrase that was used for this backup.');
+      setError('Enter the password used for this backup.');
       return;
     }
     setAction('import');
@@ -257,7 +257,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       return;
     }
     if (!passphrase) {
-      setError('Enter the passphrase to confirm this profile before exporting it.');
+      setError('Enter your password to download a backup.');
       return;
     }
     setAction('export');
@@ -270,7 +270,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       setPassphrase('');
       downloadText(json, `study-desk-encrypted-backup-${new Date().toISOString().slice(0, 10)}.json`);
       if (alive.current) {
-        setNotice('Encrypted backup downloaded. Keep its passphrase safe — without it the file cannot be restored.');
+        setNotice('Encrypted backup downloaded. Keep its password safe — without it the file cannot be restored.');
       }
     } catch (exportError) {
       setError(friendlyError(exportError));
@@ -315,7 +315,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
         <div className="welcome-modes" aria-label="Study tools"><span className="mode-lilac"><BookMarked size={20}/>Flashcards</span><span className="mode-peach"><Notebook size={20}/>Quizzes</span><span className="mode-mint"><Compass size={20}/>Cram sessions</span></div>
       </header>
 
-      <details className="save-explainer"><summary><ShieldCheck size={16}/>How your progress is saved</summary><p>Each profile saves its own material and progress on this browser. Choose your icon and unlock it when you return. No cloud sync: export a backup to move devices. On shared devices, lock when you finish. Keep your passphrase safe—there is no reset link.</p></details>
+      <details className="save-explainer"><summary><ShieldCheck size={16}/>How your progress is saved</summary><p>Each profile saves its own material and progress on this browser. Choose your icon and unlock it when you return. No cloud sync: export a backup to move devices. On shared devices, lock when you finish. Keep your password safe—there is no reset link.</p></details>
 
       {error && (
         <div className="error-banner" role="alert">
@@ -365,7 +365,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
                     <ProfileIcon icon={vault.icon} />
                   </span>
                   <span className="vault-meta">
-                    <strong>Encrypted profile</strong>
+                    <strong>Saved account</strong>
                     <span>Updated {formatDate(vault.updatedAt)}</span>
                   </span>
                   <LockKeyhole size={18} aria-hidden="true" />
@@ -381,7 +381,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
               <KeyRound size={18} aria-hidden="true" /> Unlock selected profile
             </h3>
             <label className="field">
-              Passphrase
+              Password
               <input
                 type="password"
                 value={passphrase}
@@ -449,11 +449,11 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
           >
             <h3>Back up this encrypted profile</h3>
             <p className="field-hint">
-              The download stays encrypted with this profile&apos;s passphrase. No study text is included in
+              The download stays encrypted with your password. No study text is included in
               the filename.
             </p>
             <label className="field">
-              Passphrase
+              Password
               <input
                 type="password"
                 value={passphrase}
@@ -507,10 +507,9 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
               void create();
             }}
           >
-            <h2>Create a local profile</h2>
+            <h2>Create account</h2>
             <p className="muted">
-              Only an icon and a passphrase are needed. Your passphrase stays in memory for this unlock and is
-              never saved.
+              Your account and progress are saved on this device.
             </p>
             <fieldset className="vault-icon-field">
               <legend>Profile icon</legend>
@@ -530,7 +529,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
               </div>
             </fieldset>
             <label className="field">
-              Passphrase (at least 8 characters)
+              Password (at least 8 characters)
               <input
                 type="password"
                 value={passphrase}
@@ -542,7 +541,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
               />
             </label>
             <label className="field">
-              Confirm passphrase
+              Confirm password
               <input
                 type="password"
                 value={confirm}
@@ -563,7 +562,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
                     <LoaderCircle size={18} className="spin" aria-hidden="true" /> Creating…
                   </>
                 ) : (
-                  'Create encrypted profile'
+                  'Create account'
                 )}
               </button>
               <button type="button" className="quiet" onClick={resetForms} disabled={busy}>
@@ -600,7 +599,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
               </p>
             )}
             <label className="field">
-              Backup passphrase
+              Backup password
               <input
                 type="password"
                 value={passphrase}
@@ -631,7 +630,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
         {panel === null && (
           <div className="vault-actions vault-create-actions">
             <button type="button" className="secondary" onClick={() => startPanel('create')} disabled={busy}>
-              <Notebook size={18} aria-hidden="true" /> Create local profile
+              <Notebook size={18} aria-hidden="true" /> Create account
             </button>
           </div>
         )}
@@ -652,7 +651,7 @@ export function VaultGate({ onOpen, onGuest }: VaultGateProps) {
       </section>
 
       <p className="privacy-line">
-        <ShieldCheck size={16} aria-hidden="true" /> Encryption happens in this browser. Passphrases and study
+        <ShieldCheck size={16} aria-hidden="true" /> Encryption happens in this browser. Passwords and study
         data are never sent to a server.
       </p>
     </main>
