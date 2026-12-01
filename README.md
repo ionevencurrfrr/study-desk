@@ -30,7 +30,7 @@ Build output is `dist/`. Host that directory on an ordinary static HTTPS host. F
 
 ## Verification snapshot
 
-99 automated tests passed. Production build passed. Chromium browser flow passed: guest onboarding; PDF/image OCR/DOCX/PPTX batch extraction and save; flashcard grading; all five quiz formats render from real source concepts; cram start; progress view; 390px mobile layout without horizontal overflow; theme toggle. No page errors or external network requests were observed during that tested flow. These are bounded tests, not an exhaustive audit. The same flow passed on the live GitHub Pages HTTPS deployment, with zero browser page errors and no off-origin requests. Physical iPhone/Chromebook testing remains outstanding.
+102 automated tests passed. Production build passed. Chromium browser flow passed: guest onboarding; PDF/image OCR/DOCX/PPTX batch extraction and save; flashcard grading; all five quiz formats render from real source concepts; cram start; progress view; 390px mobile layout without horizontal overflow; theme toggle. No page errors or external network requests were observed during that tested flow. These are bounded tests, not an exhaustive audit. The same flow passed on the live GitHub Pages HTTPS deployment, with zero browser page errors and no off-origin requests. Physical iPhone/Chromebook testing remains outstanding.
 
 ## Privacy and security boundaries
 
@@ -46,6 +46,16 @@ No student cloud accounts are included. Before adding cloud accounts, submission
 - No cloud sync or multi-user server accounts; profiles are local to this browser/origin. Guest exports are disabled. Downloaded encrypted backups require the original passphrase.
 - Read-aloud requires an installed local voice. On-device AI and physical-device compatibility have not been verified.
 - Feedback is downloaded, not sent to an operator. Automatic feedback collection is not implemented.
+
+## Current public website
+
+The verified public website is https://learnstudydesk.netlify.app/ . It is the existing static application, not a separate phone app or a new AI-generated project. Netlify's account is on the Free plan. The provider currently requires a Netlify branding badge on that plan; it was not hidden or bypassed. No paid upgrade was selected.
+
+Live Netlify checks passed: document extraction, image OCR, flashcards, five quiz formats, cram start, mobile layout, dark mode, encrypted profile persistence after reload, and isolation between two profiles. The tested flow produced zero page errors and no off-origin requests; the host does inject its same-origin branding script.
+
+Browser data is origin-specific. Existing users must export an encrypted backup from the previous host and restore it on the new address. The previous site has not been removed or redirected.
+
+For Netlify, `netlify.toml` configures the static build. Current publication is a manual, authorized CLI deployment, not automatic Git sync. Build locally, then deploy only `dist/` with `netlify deploy --dir dist --site learnstudydesk --prod --no-build`. Verify anonymous HTTPS access after publishing; new sites may initially require Netlify login until made public. Never store hosting tokens in source or deployment files.
 
 ## Costs and deployment status
 

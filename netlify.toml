@@ -1,0 +1,6 @@
+[build]
+  command = "npm run prepare:assets && npm run build -- --base=/"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "26"

@@ -12,3 +12,4 @@ public/models/
 src/components/*.test-draft.txt
 .ocr-probe.mjs
 public/ocr-probe.html
+.netlify/
