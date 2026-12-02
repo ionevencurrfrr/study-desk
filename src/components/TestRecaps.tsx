@@ -16,6 +16,7 @@ import {
   type RecapQuestion,
   type TestRecap,
 } from '../recaps';
+import {StudyCountdown} from './StudyCountdown';
 import {sessionEncouragement} from '../engine/coaching';
 import { downloadText } from '../data';
 import '../recaps.css';
@@ -489,7 +490,7 @@ export function TestRecaps({
       {mode === 'practice' ? (
         <div className="recap-panel recap-practice">
           <p className="eyebrow">Answer from memory</p>
-          <h2>Practice test</h2>
+          <h2>Practice test</h2><StudyCountdown initialMinutes={15}/>
           <p>
             Answer from memory. Answer keys, notes and the saved recap list stay hidden until you
             finish.

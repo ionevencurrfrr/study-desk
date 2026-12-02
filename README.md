@@ -18,6 +18,12 @@ Open the preview address printed by Vite. Do not open index.html directly with f
 
 Build output is `dist/`. Host that directory on an ordinary static HTTPS host. For a GitHub Pages repository subpath, build with `npm run build -- --base=/REPOSITORY/`. Vite's BASE_URL is used for OCR/PDF assets. No runtime needs this development machine or any assistant account.
 
+## Study countdown
+
+Study screens and Test Recap practice now include a countdown, not the home page. It starts with the session and offers 1–60 minute choices, pause/resume, restart and a five-minute extension. The countdown uses a deadline so delayed browser callbacks do not add time. It continues across tab switches unless paused; expiry shows a message without clearing answers or ending these sessions. In the main study tools, pausing also pauses recorded active study time; restarting the countdown does not reset that recorded total. Leaving or reloading the study screen starts a fresh timer. Cram mode retains its existing timed-session behavior.
+
+Unit and real-browser checks cover controls, expiry after delayed callbacks, retained answers and completion. Shared notes/discussion spaces and generative AI remain outside this release.
+
 ## Answer help and session recaps
 
 Quiz feedback now identifies a source-backed mismatch, shows the relevant answer or source steps, and gives a tip for similar questions. Recognized straight-line examples include a coefficient/constant walkthrough; unsupported subjects use source comparison rather than invented reasoning. Keyword-only answers explicitly warn that meaning was not judged. Exact checks retain math signs and operators. Feedback stays tied to the submitted question even when adaptive difficulty changes.
