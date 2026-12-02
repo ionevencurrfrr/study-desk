@@ -2,6 +2,7 @@ import type {Question,Concept,AnswerResult} from '../types';
 const same=(a:string,b:string)=>a.trim().toLocaleLowerCase().replace(/\s+/g,' ')===b.trim().toLocaleLowerCase().replace(/\s+/g,' ');
 const brief=(s:string)=>s.length>450?s.slice(0,450)+'…':s;
 export function buildAnswerHelp(q:Question,answer:string,result:AnswerResult,concepts:Concept[]):{reason:string;steps:string[];nextTip:string}{
+ if(q.acceptedAnswers?.length)return {reason:result.correct?'That is one of the meanings listed in your notes.':`Your answer does not match a listed meaning. Your notes give: ${q.answer}. Check your list if you used another translation.`,steps:[q.explanation],nextTip:'Cover the meaning, try recalling it, then uncover and check. Pay attention to accents and word endings in your original list.'};
  const target=concepts.find(c=>c.id===q.conceptId);const chosen=concepts.find(c=>c.id!==q.conceptId&&same(c.definition,answer));
  if(result.method==='keyword')return {reason:result.correct?'The expected key words were found. This checks words, not whether the whole explanation is right.':'Some expected key words were missing. Your wording could still be right: this check cannot judge meaning.',steps:[`Example from your notes: ${brief(q.answer)}`,'Compare the ideas, not just the spelling. Ask a teacher if your answer uses different words.'],nextTip:'For a similar question, explain the idea in your own words, then use your notes to check that you included the important parts.'};
  const text=q.answer;

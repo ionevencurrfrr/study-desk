@@ -18,6 +18,12 @@ Open the preview address printed by Vite. Do not open index.html directly with f
 
 Build output is `dist/`. Host that directory on an ordinary static HTTPS host. For a GitHub Pages repository subpath, build with `npm run build -- --base=/REPOSITORY/`. Vite's BASE_URL is used for OCR/PDF assets. No runtime needs this development machine or any assistant account.
 
+## Short notes and vocabulary
+
+Word–meaning pairs such as `agua = water`, short colon pairs and short factual definitions now work without a minimum paragraph length. Vocabulary preserves the supplied spelling, accents, gender forms, parentheses and semicolon-separated meanings. A vocabulary list can supply up to 500 cards per document; quiz sessions use up to 50 entries. Every supplied semicolon-separated meaning is accepted, and multiple-choice distractors avoid overlapping listed meanings. A single pair uses typed recall rather than invented distractors. Bare topic names still need a meaning or factual note; no dictionary lookup or generative AI is implied.
+
+On opening a saved profile or backup, supported concepts are recovered from existing source text without rewriting the notes or removing progress. Guest users must copy their text before reloading because guest sessions are temporary. Regression tests use synthetic fixtures; private user reproductions are not published.
+
 ## Study countdown
 
 Study screens and Test Recap practice now include a countdown, not the home page. It starts with the session and offers 1–60 minute choices, pause/resume, restart and a five-minute extension. The countdown uses a deadline so delayed browser callbacks do not add time. It continues across tab switches unless paused; expiry shows a message without clearing answers or ending these sessions. In the main study tools, pausing also pauses recorded active study time; restarting the countdown does not reset that recorded total. Leaving or reloading the study screen starts a fresh timer. Cram mode retains its existing timed-session behavior.

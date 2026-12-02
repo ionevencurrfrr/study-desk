@@ -7,7 +7,7 @@ export interface SourcePage { id: string; documentId: string; number: number; la
 export interface StudyDocument { id: string; name: string; kind: 'pdf'|'image'|'docx'|'pptx'|'text'; subjectId: string; pages: SourcePage[]; createdAt: number; warnings: string[]; }
 export interface Concept { id: string; documentId: string; subjectId: string; title: string; definition: string; excerpt: string; keywords: string[]; sourcePageIds: string[]; kind: 'definition'|'fact'|'formula'|'date'; importance: number; }
 export interface ConceptProgress { conceptId: string; attempts: number; correct: number; streak: number; difficulty: number; dueAt: number; lastSeen: number; lastMistake?: string; }
-export interface Question { id: string; conceptId: string; type: QuizKind; prompt: string; answer: string; options?: string[]; pairs?: {left:string;right:string}[]; explanation: string; sourcePageIds: string[]; }
+export interface Question { id: string; conceptId: string; type: QuizKind; prompt: string; answer: string; acceptedAnswers?:string[]; options?: string[]; pairs?: {left:string;right:string;acceptedAnswers?:string[]}[]; explanation: string; sourcePageIds: string[]; }
 export interface AnswerResult { correct: boolean; score: number; feedback: string; expected: string; method: 'exact'|'keyword'|'matching'|'self'; }
 export interface StudySession { id: string; mode: string; subjectId?: string; startedAt: number; endedAt: number; seconds: number; attempted: number; correct: number; conceptIds: string[]; }
 export interface UpcomingTest { id: string; title: string; subjectId: string; date: string; }

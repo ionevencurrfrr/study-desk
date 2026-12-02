@@ -92,7 +92,7 @@ function checkMatching(question: Question, answer: string): AnswerResult {
   const mismatched: string[] = [];
   for (const pair of pairs) {
     const submitted = mapping[pair.left];
-    if (typeof submitted !== 'string' || normalizeExactCheck(submitted) !== normalizeExactCheck(pair.right)) {
+    if (typeof submitted !== 'string' || ![pair.right,...(pair.acceptedAnswers??[])].some(a=>normalizeExactCheck(submitted) === normalizeExactCheck(a))) {
       mismatched.push(pair.left);
     }
   }
@@ -152,6 +152,7 @@ export function checkAnswer(question: Question, answer: string): AnswerResult {
   const expected = question.answer;
   const raw = typeof answer === 'string' ? answer : '';
 
+  if(question.acceptedAnswers?.length){const correct=question.acceptedAnswers.some(a=>normalizeExactCheck(a)===normalizeExactCheck(raw));return exactResult(correct,question.answer,'Not quite. This does not match a meaning listed in your notes.','Correct—that is a meaning listed in your notes.');}
   if (question.type === 'matching') return checkMatching(question, raw);
   if (question.type === 'short-answer') return checkShortAnswer(question, raw);
   if (question.type === 'true-false') return checkTrueFalse(question, raw);

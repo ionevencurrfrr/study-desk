@@ -1,3 +1,4 @@
+import {isWordPair,wordQuestion,meaningChoices} from './vocabulary';
 import type { Concept, Question, QuizKind } from '../types';
 import { clampInt, collapseWhitespace, contentTokens, stableId } from './text';
 
@@ -167,7 +168,7 @@ function matchingQuestions(ranked: RankedConcept[]): Question[] {
   for (let start = 0; start < ordered.length; start += MAX_MATCHING_PAIRS) {
     const chunk = ordered.slice(start, start + MAX_MATCHING_PAIRS);
     if (chunk.length < 2) break;
-    const pairs = chunk.map((concept) => ({ left: concept.title, right: concept.definition }));
+    const pairs = chunk.map((concept) => ({ left: concept.title, right: concept.definition,...(isWordPair(concept)?{acceptedAnswers:meaningChoices(concept.definition)}:{}) }));
     const mapping: Record<string, string> = {};
     for (const pair of pairs) mapping[pair.left] = pair.right;
     const sourcePageIds = [...new Set(chunk.flatMap((concept) => concept.sourcePageIds))];
@@ -188,7 +189,7 @@ function matchingQuestions(ranked: RankedConcept[]): Question[] {
 
 function shortAnswerQuestion(concept: Concept, order: number): Question | null {
   const answer = concept.definition.trim();
-  if (answer.length <= 30) return null;
+  if (answer.length < 3) return null;
   return {
     id: stableId('q-short', `${concept.id}|${order}`),
     conceptId: concept.id,
@@ -222,13 +223,14 @@ export function generateQuestions(concepts: Concept[], kind: QuizKind, count?: n
   }
 
   if (kind === 'true-false') {
-    return trueFalseQuestions(ranked).slice(0, limit);
+    return [...ranked.filter(x=>isWordPair(x.concept)).map(({concept,order})=>wordQuestion(concept,pool,kind,order)!),...trueFalseQuestions(ranked.filter(x=>!isWordPair(x.concept)))].slice(0,limit);
   }
 
   ranked.forEach(({ concept, order }) => {
     if (questions.length >= limit) return;
+    if(isWordPair(concept)){const vocabulary=wordQuestion(concept,pool,kind,order);if(vocabulary)questions.push(vocabulary);return;}
     let question: Question | null = null;
-    if (kind === 'multiple-choice') question = multipleChoiceQuestion(concept, pool, order);
+    if (kind === 'multiple-choice') question = multipleChoiceQuestion(concept, pool, order)??fillBlankQuestion(concept,order)??shortAnswerQuestion(concept,order);
     else if (kind === 'fill-blank') question = fillBlankQuestion(concept, order);
     else if (kind === 'short-answer') question = shortAnswerQuestion(concept, order);
     if (question) questions.push(question);

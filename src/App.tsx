@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {BookOpen,LayoutDashboard,Upload,MessageCircle,Layers,ListChecks,NotebookPen,Timer,ChartNoAxesCombined,Settings,Lock,Sun,Moon,Menu,ArrowUpRight,ShieldCheck} from 'lucide-react';
 import {VaultGate} from './components/VaultGate';import {Onboarding} from './components/Onboarding';import {Library} from './components/Library';import {StudyPanel,type StudyMode} from './components/StudyPanel';
 import {DailyCheckInCard} from './components/DailyCheckIn';
+import {repairStudyConcepts} from './engine/repair';
 import {TestRecaps} from './components/TestRecaps';
 import './recaps.css';
 import {validateStudyData} from './storage/validate';
@@ -20,7 +21,7 @@ export default function App(){
  const add=(files:ExtractedFile[],subjectId:string)=>change(d=>{const subject=subjectId||'general';const docs:StudyDocument[]=files.map(f=>{const did=id();return {id:did,name:f.name,kind:f.kind,subjectId:subject,createdAt:Date.now(),warnings:f.warnings,pages:f.pages.map(p=>({...p,id:id(),documentId:did}))};});return {...d,subjects:d.subjects.some(s=>s.id===subject)?d.subjects:[...d.subjects,{id:subject,name:'General',color:'#50705c'}],documents:[...d.documents,...docs],concepts:[...d.concepts,...docs.flatMap(extractConcepts)]};});
  const remove=(did:string)=>change(d=>{const ids=new Set(d.concepts.filter(c=>c.documentId===did).map(c=>c.id));return {...d,documents:d.documents.filter(x=>x.id!==did),concepts:d.concepts.filter(c=>c.documentId!==did),progress:Object.fromEntries(Object.entries(d.progress).filter(([k])=>!ids.has(k))),sessions:d.sessions.map(s=>({...s,conceptIds:s.conceptIds.filter(k=>!ids.has(k))}))};});
  const session=(s:StudySession)=>{if(!active.current)return;change(d=>({...d,sessions:[...d.sessions.filter(x=>x.id!==s.id),s].slice(-500)}));};
- if(!data)return <VaultGate onOpen={(vid,key,d)=>{active.current=true;setVault({id:vid,key});setData(d);setView('dashboard');}} onGuest={()=>{active.current=true;setVault(null);setData(createStudyData());setView('dashboard');}}/>;
+ if(!data)return <VaultGate onOpen={(vid,key,d)=>{active.current=true;setVault({id:vid,key});setData(repairStudyConcepts(d));setView('dashboard');}} onGuest={()=>{active.current=true;setVault(null);setData(createStudyData());setView('dashboard');}}/>;
  if(!data.profile.onboarded||editing)return <Onboarding initial={data.profile} onDone={profile=>{change(d=>({...d,profile,subjects:d.subjects.length?d.subjects:profile.subjects.map(name=>({id:id(),name,color:'#50705c'}))}));setEditing(false);}}/>;
  const stats=getStudyStats(data);const doc=data.documents.find(d=>d.id===selected)??data.documents[0];const page=data.documents.flatMap(d=>d.pages).find(p=>p.id===source);const recommended=selectConcepts(data.concepts,data.progress,4,Date.now());
  const exportData=async()=>{try{if(!vault){setError('Guest work is not saved. Create an account next time to save your work and download a backup.');return;}await queue.current;await saveVault(vault.id,vault.key,data);downloadText(await exportVault(vault.id),'study-desk-encrypted-backup.json');}catch(e){setError(e instanceof Error?e.message:'Export failed.');}};

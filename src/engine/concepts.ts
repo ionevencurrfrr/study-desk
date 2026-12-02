@@ -1,3 +1,4 @@
+import {extractWordPairs,parseWordPair} from './vocabulary';
 import type { Concept, SourcePage, StudyDocument } from '../types';
 import {
   capitalizeFirst,
@@ -188,6 +189,8 @@ function classify(sentence: string): Kind | null {
 }
 
 function eligible(sentence: string): boolean {
+  if(parseWordPair(sentence))return false;
+  if(sentence.length>=8&&words(sentence).length>=3&&definitionSubject(sentence)&&!isHeadingLine(sentence)&&!startsWithPronoun(sentence))return true;
   if (sentence.length < 35) return false;
   if (words(sentence).length < 6) return false;
   if (isHeadingLine(sentence)) return false;
@@ -206,7 +209,7 @@ function uniquePush(target: string[], values: string[]): void {
  * Extractive concept extraction. Concepts are derived only from sentences that
  * actually occur on a source page; no facts or titles are synthesised.
  */
-export function extractConcepts(document: StudyDocument): Concept[] {
+function extractProseConcepts(document: StudyDocument): Concept[] {
   const byTitle = new Map<string, Concept>();
   const ordered: Concept[] = [];
   const pageOrder = new Map(document.pages.map((page, index) => [page.id, index]));
@@ -268,6 +271,8 @@ export function extractConcepts(document: StudyDocument): Concept[] {
 
   return ordered;
 }
+
+export function extractConcepts(document:StudyDocument):Concept[]{return [...extractWordPairs(document),...extractProseConcepts(document)];}
 
 export function conceptTitle(concept: Concept): string {
   return capitalizeFirst(stripLeadingArticle(concept.title));
