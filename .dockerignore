@@ -1,0 +1,16 @@
+.git
+node_modules
+dist
+.env
+.env.*
+.netlify
+.cache
+data
+research
+playwright-report
+test-results
+public/models
+*.sqlite*
+*.db
+*.log
+*.zip

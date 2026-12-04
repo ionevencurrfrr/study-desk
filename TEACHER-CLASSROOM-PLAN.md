@@ -1,8 +1,8 @@
 # StuddyBuddy — supporting classroom specifications
 
-SCOPE UPDATE: ROADMAP.md and PRODUCT.md take precedence. The target is now River Dell only, with high-school and middle-school spaces, not an unrelated-school platform. This document retains detailed workflow/security ideas; its older sequencing and expansion assumptions do not authorize extra launch features. Official attendance is a later school-approved operations feature; recording, inbox AI and live room discovery are deferred. All shared features remain unimplemented.
+SCOPE UPDATE: ROADMAP.md and PRODUCT.md take precedence. The target is now River Dell only, with high-school and middle-school spaces, not an unrelated-school platform. This document retains detailed workflow/security ideas; its older sequencing and expansion assumptions do not authorize extra launch features. Official attendance is a later school-approved operations feature; recording, inbox AI and live room discovery are deferred. Core shared workflows now exist; see README.md for the exact implementation and limitations.
 
-Status: product and architecture design only. Online roles, classrooms, school subdomains, parent portals and shared spaces are NOT implemented or deployed. The existing local-first Study Desk remains unchanged.
+Status: supporting design requirements. Core role/classroom/family/peer workflows are now implemented and tested locally; hosting/subdomains and production deployment remain unconfigured. README.md separates implementation from remaining target requirements.
 
 ## Confirmed direction and assumptions
 

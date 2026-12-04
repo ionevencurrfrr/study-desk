@@ -1,108 +1,93 @@
-# Study Desk
+# StuddyBuddy — River Dell community
 
-Standalone, local-first study application. React + TypeScript + Vite. No backend, account service, analytics, advertising, billing or AI API key. This build offers **source-based study tools, not generative AI**.
+A working development build: React/TypeScript UI plus a Node HTTP API and persistent SQLite database. Community work is stored on this app's server. The original encrypted, device-only Study Desk remains available at `/local`.
 
-## Next-version scope (not implemented)
+**Independent student project; not affiliated with or endorsed by River Dell schools.** Hosting, domain setup, deploy keys and production launch have not been performed. Do not collect real school/student records before the appropriate adult/school privacy and security review.
 
-See [ROADMAP.md](ROADMAP.md) for the consolidated River Dell-only community plan, first-release essentials, later paid-school add-ons and explicitly deferred ideas. [PRODUCT.md](PRODUCT.md) defines the connection-first experience; [TEACHER-CLASSROOM-PLAN.md](TEACHER-CLASSROOM-PLAN.md) contains supporting workflow details. These documents do not turn this local-first build into a shared platform. Online accounts, classrooms, peer messaging/challenges, parent/school portals, attendance and recording are not implemented. No deployment, DNS change, purchase or deploy-key setup is part of the planning update.
+## Run the actual application locally
 
-## Run and maintain
-
-Use a supported Node.js release compatible with the locked dependencies.
+Tested with Node **26.12.1**. The server uses built-in `node:sqlite` and no external API service.
 
 ```sh
 npm ci
 npm run prepare:assets
-npm test
 npm run build
-npm run preview -- --port 4177
+npm start
 ```
 
-Open the preview address printed by Vite. Do not open index.html directly with file://. HTTPS or localhost is required for browser cryptography. Run `node scripts/browser-check.mjs` against port 4177 after installing Playwright Chromium with `npx playwright install chromium --only-shell`.
+Open `http://127.0.0.1:4180`. The root is the community; `/local` is the original private study desk. `npm run preview` serves static files only and does **not** supply community accounts or shared data. Do not deploy only `dist/` expecting these server features to work.
 
-Build output is `dist/`. Host that directory on an ordinary static HTTPS host. For a GitHub Pages repository subpath, build with `npm run build -- --base=/REPOSITORY/`. Vite's BASE_URL is used for OCR/PDF assets. No runtime needs this development machine or any assistant account.
+Development defaults bind to loopback, permit localhost/127.0.0.1 and allow registration. Data persists at `data/community.sqlite`; restart does not delete it. `.env.example` documents settings, and `npm start` optionally reads a local `.env`. Databases, credentials and runtime files are ignored by Git.
 
-## Short notes and vocabulary
+### Local account and approval flow
 
-Word–meaning pairs such as `agua = water`, short colon pairs and short factual definitions now work without a minimum paragraph length. Vocabulary preserves the supplied spelling, accents, gender forms, parentheses and semicolon-separated meanings. A vocabulary list can supply up to 500 cards per document; quiz sessions use up to 50 entries. Every supplied semicolon-separated meaning is accepted, and multiple-choice distractors avoid overlapping listed meanings. A single pair uses typed recall rather than invented distractors. Bare topic names still need a meaning or factual note; no dictionary lookup or generative AI is implied.
+1. Create ordinary student/teacher/parent accounts through the browser. Use synthetic data for development. Accounts have one primary role in this version.
+2. A trusted adult/school operator can bootstrap the administrative account locally:
 
-On opening a saved profile or backup, supported concepts are recovered from existing source text without rewriting the notes or removing progress. Guest users must copy their text before reloading because guest sessions are temporary. Regression tests use synthetic fixtures; private user reproductions are not published.
+```sh
+node server/admin.mjs --db data/community.sqlite --username site.admin --display-name "Site Admin" --campus rdhs
+```
 
-## Study countdown
+The CLI reads the password from stdin (hidden on a TTY). It does not accept a password flag or install any hosting/deploy key. Never paste real passwords/recovery codes into messages or source control. Keep the one-time recovery code private.
 
-Study screens and Test Recap practice now include a countdown, not the home page. It starts with the session and offers 1–60 minute choices, pause/resume, restart and a five-minute extension. The countdown uses a deadline so delayed browser callbacks do not add time. It continues across tab switches unless paused; expiry shows a message without clearing answers or ending these sessions. In the main study tools, pausing also pauses recorded active study time; restarting the countdown does not reset that recorded total. Leaving or reloading the study screen starts a fresh timer. Cram mode retains its existing timed-session behavior.
+3. Sign in as that admin and use **School overview** to approve legitimate staff accounts. A signup role or checkbox is not identity or guardian verification.
+4. An approved teacher creates a section, shares its code with the intended class and approves student join requests. This unlocks that section; membership remains revocable.
+5. Parents request a child link in **Family**. An authorized admin checks the relationship outside the app before approval. An unmatched/pending request reveals no child profile.
 
-Unit and real-browser checks cover controls, expiry after delayed callbacks, retained answers and completion. Shared notes/discussion spaces and generative AI remain outside this release.
+Under-13 online signup is blocked. Ages 13–17 require a guardian-permission declaration, explicitly not independently verified consent. Production registrations default closed. This is not a certified school identity, consent, attendance or student-record system.
 
-## Answer help and session recaps
+## Implemented community workflows
 
-Quiz feedback now identifies a source-backed mismatch, shows the relevant answer or source steps, and gives a tip for similar questions. Recognized straight-line examples include a coefficient/constant walkthrough; unsupported subjects use source comparison rather than invented reasoning. Keyword-only answers explicitly warn that meaning was not judged. Exact checks retain math signs and operators. Feedback stays tied to the submitted question even when adaptive difficulty changes.
+- **Real accounts:** scrypt password hashes, host-only HTTP-only sessions, CSRF/origin checks, explicit host allowlist, request limits, 12-character password minimum and recovery-code rotation. Role approval is enforced on the server.
+- **Classrooms:** separate HS/MS scope, per-section period/term codes, preview/request/approval/removal, code rotation/closure, archiving, role-safe rosters, teacher announcements and class discussions.
+- **Schedule:** private Now / Next from explicitly configured class times, school timezone and date exceptions. No invented official bell schedule, GPS or attendance inference.
+- **Study sets:** personal sets for students/teachers/parents; intentional local file extraction then server save; editable cards from supplied term/definition notes; reviewed teacher publication; view/edit sharing through permitted current peer/class/family relationships. Published edits return to draft.
+- **Practice:** flashcards, server-scored quizzes, explicit alternative answers, practice history records and asynchronous head-to-head challenges with immutable questions, cancellation/expiry and duplicate-score protection. These are practice checks, not official grades or secure high-stakes exams.
+- **Past-test markers:** students can mark specific cards on released past material, with shared counts, no reporter names, moderation controls and version invalidation. These are student reports—not predictions of future tests.
+- **Homework:** personal tasks and teacher assignments, Today/Tomorrow/Upcoming/Overdue, separate self-reported done/received submission/teacher feedback, text submissions, deterministic checklists and in-app due-tomorrow reminders.
+- **Families:** admin-approved links, immediate revocation, permitted class homework/feedback and parent-led quizzing. No private peer-chat or personal-note access by default.
+- **Peers:** exact-username invitations within approved shared classes, mutual acceptance, student-only messages, blocking, reporting, bounded thread history and opt-in class practice leaderboards. Points reward bounded participation, not accuracy or grades.
+- **Staff:** school account approvals and operational overview; class-level practice/submission/feedback counts; scoped report evidence/review. No automatic teacher-quality rankings or blanket private-chat inbox.
+- **UI:** actual role-specific navigation, mobile layout, dark/light colors, loading/empty/error states and explicit unofficial-project labeling.
 
-Finished study sessions show actual answer-check totals, study time, consistently matched ideas, missed checks to review and supportive messages. Empty sessions receive no percentage grade. Flashcards label their results as self-ratings. Test Recap practice also includes encouragement while retaining its checked-key-only comparisons. These are study aids, not official grades or AI tutoring.
+See `server/*-api.md` for domain contracts. The UI uses those real routes; there is no fabricated activity or demo population in normal startup.
 
-## Daily check-in
+## Original private tools preserved
 
-The desk includes a private daily study plan: a short goal and a planned study time. A second check-in on the same device-calendar day edits that day, rather than adding another entry. An open tab notices midnight or a returning browser tab. Check-ins are not measured study time and do not add grades or streak penalties.
+At `/local`: encrypted browser profiles and backups, temporary guest sessions, short onboarding, document/OCR import, vocabulary/short notes, flashcards, five quiz formats, practice tests, notes/book/cram/memory modes, daily check-ins, session countdowns, private test recaps, answer feedback and encouragement.
 
-Saved profiles include check-ins in their encrypted local data and encrypted backups. Guest check-ins are temporary. Students can remove today’s entry or clear all check-ins in Settings; the profile keeps at most 366 entries. Tests cover same-day edits, local-midnight rollover, encrypted persistence/backups, profile isolation and deletion. Mobile browser layout and the actual save/reload flow were exercised; physical-device checks remain outstanding. Shared notes and online discussions are not included in this release.
+These remain device-local, not automatically synchronized to a community account. On a new hostname, restore an encrypted backup from the previous site through the private desk. The old password is not converted into a cloud login, and no existing notes are silently uploaded. Keep the old site available during migration.
 
-## Test Recaps
+## Verification
 
-Open **Test recaps** in navigation or **Create a test recap** on the desk. Type remembered questions and optional answers, generate an editable recap, check the wording, and save. Question detection organizes supplied text; it does not use AI or invent an answer key. Notes-only input is retained without fabricating questions.
+```sh
+npm run check
+npx playwright install chromium --only-shell
+npm run test:community
+```
 
-Practice hides answer keys and notes, shows supplied choices, and compares only answers marked as checked by the student. Matching ignores case and extra spaces; it is not semantic grading or proof of correctness. Unknown answers are excluded. Recaps are private to the current local profile and included in its encrypted backup. Guest recaps are temporary. Text downloads are unencrypted and contain answers. This release has no public feed, shared classroom database or cloud sync.
+`check` runs all frontend/engine tests, real HTTP/SQLite server tests and the TypeScript/Vite production build. `test:community` starts a disposable isolated server/database with explicitly synthetic accounts, then exercises the real browser teacher → student → parent and peer flows. It checks pending access, publication, submissions/feedback, parent authorization, messages, challenges, blocks, mobile layout and the legacy desk. Screenshots/results go to `.cache/community-evidence/` and are not tracked.
 
-Release verification: actual Chromium flow covers generation, review, save/reload, profile isolation, hidden keys, visible choices, checked-key matching, unverified-answer exclusion, retakes, text export and deletion after reload. Mobile-width and dark-theme screens were inspected; physical phone testing is still outstanding. The unfinished generative AI is excluded from this release.
+Provider delivery, school integrations and a live production deployment are not established by these tests. Physical iPhone/Chromebook testing and independent security/privacy review remain outstanding.
 
-## Implemented
+## Deliberately not enabled / unfinished beyond this build
 
-- Optional, one-question-at-a-time learning-profile onboarding; editable preferences.
-- Encrypted local browser profiles, locking, encrypted backup export/import, deletion, ephemeral guest mode.
-- Local PDF text, scanned PDF/image English OCR, DOCX, PPTX and text extraction, progress/cancellation, editable review before saving.
-- Evidence-linked concept extraction, source lookup tutor, study prompts and mnemonic cues.
-- Flashcards, five question formats, mixed-format practice tests, notes, chapter excerpts, local-voice speech and printing.
-- Performance-based review priorities, spaced practice, cram budgets, real active-time tracking, session history and upcoming tests.
-- Responsive interface, light/dark themes, source viewer, feedback download.
+- No generative AI, classroom audio recording, mailbox scanning, official attendance, live study-room discovery, tutoring marketplace or billing. These remain later/deferred scope; see `ROADMAP.md` and `ideas/`.
+- Reminders are **in-app only**. The saved preferred time is not an outbound delivery job. Email/push/SMS transport is not implemented or claimed to send when the site is closed.
+- Head-to-head practice is asynchronous, not a synchronized live match or video call.
+- No school SIS/LMS/Genesis/Google Classroom integration, official timetable sync or third-party SSO.
+- One primary role per account; multi-role switching, advanced reporting, broader gamification/badge programs and full organizational lifecycle automation are not implemented.
+- Automatic local-vault-to-cloud migration, cloud account self-service export/deletion, robust operator retention workflows and automatic backup/restore jobs are not implemented. Personal tasks/sets/shares can be removed through their controls; server-wide data requests need an authorized operator and an agreed policy before real use.
+- Password-based staff authentication currently has no MFA. No public-school-scale load test or independent audit has been completed.
 
-## Verification snapshot
+These are real launch gates, not details a domain purchase or API key automatically solves.
 
-102 automated tests passed. Production build passed. Chromium browser flow passed: guest onboarding; PDF/image OCR/DOCX/PPTX batch extraction and save; flashcard grading; all five quiz formats render from real source concepts; cram start; progress view; 390px mobile layout without horizontal overflow; theme toggle. No page errors or external network requests were observed during that tested flow. These are bounded tests, not an exhaustive audit. The same flow passed on the live GitHub Pages HTTPS deployment, with zero browser page errors and no off-origin requests. Physical iPhone/Chromebook testing remains outstanding.
+## Packaging, not deployment
 
-## Privacy and security boundaries
+`Dockerfile`, `compose.yaml` and `.env.example` are supplied for later operator review. The Node server/build were run directly. The Docker image was **not built here**: no Docker daemon was available and the Compose plugin was unavailable. YAML syntax checks are not container/runtime verification.
 
-Saved study content uses AES-GCM and a passphrase-derived key in IndexedDB. Passphrases are not transmitted or stored. A local profile's icon and timestamps are unencrypted. Guest content is not persisted. A shared unlocked session is visible to anyone using it. There is no password recovery. Malicious extensions, compromised devices and known passphrases are outside the protection offered. Browser eviction can remove data; export backups. Deletion cannot remove copies elsewhere or guarantee forensic erasure. Hosting providers may retain standard IP/access logs.
+Production requires an explicit `ALLOWED_HOSTS` and HTTPS; secure cookies are enabled and registrations default closed. Keep the database on persistent private storage outside `dist/`. Isolate the service and secrets from other applications; never mount host administration sockets, private accounts or unrelated data into it. The supplied Compose file binds its host port to loopback and does not modify an existing reverse proxy, DNS or TLS setup.
 
-No student cloud accounts are included. Before adding cloud accounts, submissions, analytics, school integrations or under-13 personal-information collection, obtain a qualified COPPA/FERPA/state-law review. This project does not claim legal certification. Do not bypass school security policies. Ask administrators to approve the ordinary educational HTTPS host.
+Back up and restore-test the SQLite database using a consistent SQLite backup procedure; do not blindly copy a live database while ignoring its WAL. Establish a retention/deletion policy and adult/school oversight before a real pilot.
 
-## Current limitations
-
-- Generative AI is **not enabled**. Extractive responses are labeled; they do not paraphrase freely, translate, produce reliable original analogies or provide full literary analysis.
-- Short-answer checks use keywords and can misgrade. Matching/true-false are constrained by available source facts. Practice mastery is an estimate, not a school-grade prediction.
-- OCR is English-only; handwriting, math notation, complex layouts and poor scans may fail. Review source text. Legacy DOC/PPT must be converted. ZIP and file size limits are enforced.
-- No cloud sync or multi-user server accounts; profiles are local to this browser/origin. Guest exports are disabled. Downloaded encrypted backups require the original passphrase.
-- Read-aloud requires an installed local voice. On-device AI and physical-device compatibility have not been verified.
-- Feedback is downloaded, not sent to an operator. Automatic feedback collection is not implemented.
-
-## Current public website
-
-The verified public website is https://learnstudydesk.netlify.app/ . It is the existing static application, not a separate phone app or a new AI-generated project. Netlify's account is on the Free plan. The provider currently requires a Netlify branding badge on that plan; it was not hidden or bypassed. No paid upgrade was selected.
-
-Live Netlify checks passed: document extraction, image OCR, flashcards, five quiz formats, cram start, mobile layout, dark mode, encrypted profile persistence after reload, and isolation between two profiles. The tested flow produced zero page errors and no off-origin requests; the host does inject its same-origin branding script.
-
-Browser data is origin-specific. Existing users must export an encrypted backup from the previous host and restore it on the new address. The previous site has not been removed or redirected.
-
-For Netlify, `netlify.toml` configures the static build. Current publication is a manual, authorized CLI deployment, not automatic Git sync. Build locally, then deploy only `dist/` with `netlify deploy --dir dist --site learnstudydesk --prod --no-build`. Verify anonymous HTTPS access after publishing; new sites may initially require Netlify login until made public. Never store hosting tokens in source or deployment files.
-
-## Costs and deployment status
-
-No paid APIs, subscriptions, payment processing or paid infrastructure have been configured. Software runs locally at no API cost. The public GitHub Pages HTTPS deployment is verified and uses a public repository. No claim of unlimited or permanently free hosting is made. Review provider limits and commercial-use terms before scaling or introducing monetization. OCR assets are self-hosted and add approximately 27 MB to the deployment, fetched only when used.
-
-The source branch is `main`; the static deployment branch is `gh-pages`. Updating source alone does not publish a new build. Run the tests, prepare assets, build with `--base=/study-desk/`, then publish only `dist/` plus `.nojekyll` to the deployment branch using an authorized Git identity. Exclude the development-only OCR probe from the release. Verify the public release identity and repeat the browser smoke test after publication. Runtime deployment needs no GitHub token in browser files.
-
-## Future development
-
-1. Fix remaining accessibility and persistence edge cases; add browser regression coverage for locked-profile reload/export/import and interrupted saving.
-2. Add an optional genuine on-device model with explicit download/memory consent, worker isolation, cancel/lock cleanup, pinned assets, licensing review and real supported-device inference tests. Keep lightweight mode available.
-3. Validate teaching usefulness with consenting testers before making learning-outcome claims.
-4. Introduce accounts/sync only after privacy/security review, data retention policies and relevant parent/school arrangements.
-5. Consider teacher tools and business models only after validation. Review the hosting provider's commercial-use terms before commercialization. No billing is included now.
+Updating source is not a deployment. The existing public static site and `gh-pages` branch must not be replaced without separate approval. Hosting/provider account ownership and contracts should be handled by an eligible adult account holder. No purchase, provider signup or production change is performed by these files.

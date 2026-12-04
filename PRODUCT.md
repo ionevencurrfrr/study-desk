@@ -12,7 +12,7 @@ Use friendly, colorful, short-session learning and optional peer challenges. Do 
 
 School approval has not been established. Keep school-specific previews visibly unofficial; do not imply district sponsorship or access to official school records.
 
-This document defines the TARGET product, not implemented capability. The existing application remains the local-first Study Desk described below. Planning changes are not evidence that online accounts, shared classrooms, messaging or dashboards have been built.
+This document defines the target direction. A working Node/SQLite community now implements the core classroom, homework, family, peer and staff workflows; README.md lists the exercised features and remaining launch gates. The private Study Desk is preserved at /local. Deferred ideas are not implemented just because they appear in this brief.
 
 ## One connected system, permissioned views
 

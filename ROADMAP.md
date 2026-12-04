@@ -6,7 +6,7 @@ This is the canonical scope and prioritization record for the next version. PROD
 
 TARGET: one River Dell learning community, with distinct high-school and middle-school spaces. Students learn together; teachers communicate and publish work; linked parents follow assignments; authorized school staff support classrooms. AI is optional assistance, not the product's identity.
 
-ACTUAL STATUS: the working application is still the local-first Study Desk. It has no shared backend, online role system, peer messaging, head-to-head service, school dashboards, official attendance or recording service. Experimental AI files are not proof of a working provider. This scope document does not implement those features.
+ACTUAL STATUS: core community workflows are implemented in the Node/SQLite backend and React screens, with HTTP/database, frontend and browser-flow tests. README.md is the implementation and limitations record. The original private Study Desk remains at /local. Official attendance, recording, inbox scanning, live rooms, tutoring and payments remain deferred; no production deployment or school approval is implied.
 
 Release decisions below are product recommendations, not evidence of school approval, paying customers or willingness to pay. No payment processing, new purchases, deployment, DNS change or deploy-key setup is authorized by this document.
 

@@ -11,7 +11,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "prepare:assets": "node scripts/prepare-assets.mjs"
+    "prepare:assets": "node scripts/prepare-assets.mjs",
+    "start": "node --env-file-if-exists=.env server/index.mjs",
+    "test:server": "node --test --test-concurrency=1 server/*.test.mjs",
+    "test:community": "node scripts/community-check.mjs",
+    "check": "npm test -- --maxWorkers=1 && npm run test:server && npm run build"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.89",

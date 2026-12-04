@@ -1,5 +1,16 @@
 import {createRoot} from 'react-dom/client';
 import App from './App';
+import {CommunityApp} from './community/CommunityApp';
+import {ClassroomsPanel} from './community/ClassroomsPanel';
+import {SchedulePanel} from './community/SchedulePanel';
+import {StudySetsPanel} from './community/StudySetsPanel';
+import {PeersPanel} from './community/PeersPanel';
+import {HomeworkPanel} from './community/HomeworkPanel';
+import {ClassProgressPanel} from './community/ClassProgressPanel';
+import {ModerationPanel} from './community/ModerationPanel';
+import {FamilyPanel} from './community/FamilyPanel';
 import './style.css';
 import './colorful.css';
-createRoot(document.getElementById('root')!).render(<App/>);
+import './community/community.css';
+const local=/\/local\/?$/.test(window.location.pathname);
+createRoot(document.getElementById('root')!).render(local?<App/>:<CommunityApp panels={{classes:ClassroomsPanel,schedule:SchedulePanel,sets:StudySetsPanel,peers:PeersPanel,homework:HomeworkPanel,family:FamilyPanel,moderation:ModerationPanel,progress:ClassProgressPanel}}/>);

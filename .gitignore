@@ -13,3 +13,9 @@ src/components/*.test-draft.txt
 .ocr-probe.mjs
 public/ocr-probe.html
 .netlify/
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+!.env.example
