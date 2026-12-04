@@ -1,12 +1,12 @@
-# StuddyBuddy — River Dell community
+# StuddyBuddy — River Dell School District study community
 
 A working development build: React/TypeScript UI plus a Node HTTP API and persistent SQLite database. Community work is stored on this app's server. The original encrypted, device-only Study Desk remains available at `/local`.
 
-**Independent student project; not affiliated with or endorsed by River Dell schools.** Hosting, domain setup, deploy keys and production launch have not been performed. Do not collect real school/student records before the appropriate adult/school privacy and security review.
+**Independent student project; not affiliated with or endorsed by River Dell schools.** A separate read-only screenshot preview uses fictional data. The full community backend, custom domain and production launch are not deployed. Do not collect real school/student records before the appropriate adult/school privacy and security review.
 
 ## Run the actual application locally
 
-Tested with Node **26.12.1**. The server uses built-in `node:sqlite` and no external API service.
+Tested with Node **26.12.1**. The server uses built-in `node:sqlite`. Core study/community features need no external API service. Optional Web Push uses browser push services only after an operator configures it.
 
 ```sh
 npm ci
@@ -44,13 +44,17 @@ Under-13 online signup is blocked. Ages 13–17 require a guardian-permission de
 - **Study sets:** personal sets for students/teachers/parents; intentional local file extraction then server save; editable cards from supplied term/definition notes; reviewed teacher publication; view/edit sharing through permitted current peer/class/family relationships. Published edits return to draft.
 - **Practice:** flashcards, server-scored quizzes, explicit alternative answers, practice history records and asynchronous head-to-head challenges with immutable questions, cancellation/expiry and duplicate-score protection. These are practice checks, not official grades or secure high-stakes exams.
 - **Past-test markers:** students can mark specific cards on released past material, with shared counts, no reporter names, moderation controls and version invalidation. These are student reports—not predictions of future tests.
-- **Homework:** personal tasks and teacher assignments, Today/Tomorrow/Upcoming/Overdue, separate self-reported done/received submission/teacher feedback, text submissions, deterministic checklists and in-app due-tomorrow reminders.
+- **Assignments:** personal practice tasks, teacher study guides and other class assignments, Today/Tomorrow/Upcoming/Overdue, separate self-reported done/received submission/teacher feedback, text submissions, deterministic checklists and in-app due-tomorrow reminders.
 - **Families:** admin-approved links, immediate revocation, permitted class homework/feedback and parent-led quizzing. No private peer-chat or personal-note access by default.
 - **Peers:** exact-username invitations within approved shared classes, mutual acceptance, student-only messages, blocking, reporting, bounded thread history and opt-in class practice leaderboards. Points reward bounded participation, not accuracy or grades.
 - **Staff:** school account approvals and operational overview; class-level practice/submission/feedback counts; scoped report evidence/review. No automatic teacher-quality rankings or blanket private-chat inbox.
 - **UI:** actual role-specific navigation, mobile layout, dark/light colors, loading/empty/error states and explicit unofficial-project labeling.
 
 See `server/*-api.md` for domain contracts. The UI uses those real routes; there is no fabricated activity or demo population in normal startup.
+
+## Short school introduction
+
+`docs/principal-notes.html` is the short community-focused meeting handout. Run `node scripts/principal-pdf.mjs` with Playwright Chromium installed to produce the one-page PDF. The longer `docs/principal-brief.html` remains background for an IT/privacy discussion.
 
 ## Original private tools preserved
 
@@ -73,7 +77,7 @@ Provider delivery, school integrations and a live production deployment are not 
 ## Deliberately not enabled / unfinished beyond this build
 
 - No generative AI, classroom audio recording, mailbox scanning, official attendance, live study-room discovery, tutoring marketplace or billing. These remain later/deferred scope; see `ROADMAP.md` and `ideas/`.
-- Reminders are **in-app only**. The saved preferred time is not an outbound delivery job. Email/push/SMS transport is not implemented or claimed to send when the site is closed.
+- **Optional Web Push is implemented but not enabled or phone-verified.** My account includes notification choices and permission-aware assignment updates. The server supports one daily combined study/due-tomorrow/needs-checking digest, with generic lock-screen text and revalidation of current permissions. All preferences start off. Operator VAPID configuration, HTTPS, installation/permission on iPhone and a running worker are required. No deployment keys were generated. No real phone received a notification during verification. Email/SMS are not implemented. See `server/push-api.md`.
 - Head-to-head practice is asynchronous, not a synchronized live match or video call.
 - No school SIS/LMS/Genesis/Google Classroom integration, official timetable sync or third-party SSO.
 - One primary role per account; multi-role switching, advanced reporting, broader gamification/badge programs and full organizational lifecycle automation are not implemented.

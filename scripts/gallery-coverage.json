@@ -1,0 +1,651 @@
+{
+  "schemaVersion": 1,
+  "app": "study-desk",
+  "fixture": "synthetic",
+  "note": "Feature coverage is independent of screenshot count. Screenshots may serve more than one feature.",
+  "summary": {
+    "screenshots": 72,
+    "featuresTotal": 67,
+    "featuresCaptured": 67,
+    "featuresPartial": 0,
+    "featuresMissing": 0,
+    "featuresPending": 0,
+    "featuresUntested": 0,
+    "missingFeatures": [],
+    "partialFeatures": []
+  },
+  "features": [
+    {
+      "role": "signed-out",
+      "feature": "auth-login",
+      "label": "Sign-in",
+      "status": "captured",
+      "screenshots": [
+        "auth-login"
+      ]
+    },
+    {
+      "role": "signed-out",
+      "feature": "auth-register",
+      "label": "Registration form",
+      "status": "captured",
+      "screenshots": [
+        "auth-register"
+      ]
+    },
+    {
+      "role": "signed-out",
+      "feature": "auth-recovery",
+      "label": "Recovery code flow",
+      "status": "captured",
+      "screenshots": [
+        "auth-recovery"
+      ]
+    },
+    {
+      "role": "signed-out",
+      "feature": "auth-responsive",
+      "label": "Sign-in at phone width",
+      "status": "captured",
+      "screenshots": [
+        "auth-login-mobile"
+      ]
+    },
+    {
+      "role": "local",
+      "feature": "local-welcome",
+      "label": "Private desk welcome",
+      "status": "captured",
+      "screenshots": [
+        "local-welcome"
+      ]
+    },
+    {
+      "role": "local",
+      "feature": "local-onboarding",
+      "label": "Private desk setup",
+      "status": "captured",
+      "screenshots": [
+        "local-onboarding"
+      ]
+    },
+    {
+      "role": "local",
+      "feature": "local-dashboard",
+      "label": "Private desk dashboard",
+      "status": "captured",
+      "screenshots": [
+        "local-dashboard"
+      ]
+    },
+    {
+      "role": "local",
+      "feature": "local-library",
+      "label": "Paste and review study material",
+      "status": "captured",
+      "screenshots": [
+        "local-library-review"
+      ]
+    },
+    {
+      "role": "local",
+      "feature": "local-flashcards",
+      "label": "Private flashcards",
+      "status": "captured",
+      "screenshots": [
+        "local-flashcards"
+      ]
+    },
+    {
+      "role": "local",
+      "feature": "local-quiz",
+      "label": "Private practice quiz",
+      "status": "captured",
+      "screenshots": [
+        "local-quiz"
+      ]
+    },
+    {
+      "role": "local",
+      "feature": "local-pdf-photo-extraction",
+      "label": "PDF/photo import UI",
+      "status": "captured",
+      "screenshots": [
+        "local-import-ui"
+      ],
+      "notes": "UI state only: the real add-material panel shows the file/drop controls and paste path. No PDF or photo was extracted in this run, so OCR/PDF extraction is not claimed as tested."
+    },
+    {
+      "role": "local",
+      "feature": "local-test-recaps",
+      "label": "Test recaps",
+      "status": "captured",
+      "screenshots": [
+        "local-recaps",
+        "local-recaps-review"
+      ],
+      "notes": "Real recap compose and generated review states from synthetic text; the recap was saved for the guest session. Underlying text generation is not graded or OCR-related."
+    },
+    {
+      "role": "local",
+      "feature": "local-tutor",
+      "label": "Tutor and notes modes",
+      "status": "captured",
+      "screenshots": [
+        "local-tutor",
+        "local-notes"
+      ],
+      "notes": "Study tutor and Smart notes rendered from the same saved synthetic material."
+    },
+    {
+      "role": "local",
+      "feature": "local-cram",
+      "label": "Cram timer",
+      "status": "captured",
+      "screenshots": [
+        "local-cram"
+      ],
+      "notes": "Running timer captured after starting a 5-minute cram session; the timer was not run to completion."
+    },
+    {
+      "role": "local",
+      "feature": "local-encrypted-profile",
+      "label": "Encrypted local profile UI",
+      "status": "captured",
+      "screenshots": [
+        "local-profile-create",
+        "local-profile-unlock"
+      ],
+      "notes": "UI states only: create form with empty fields, then the unlock form after a disposable profile was created in a throwaway browser context. No real credential is used or recorded, and encryption strength was not audited."
+    },
+    {
+      "role": "local",
+      "feature": "local-practice-test",
+      "label": "Practice test mode",
+      "status": "captured",
+      "screenshots": [
+        "local-practice-test"
+      ],
+      "notes": "Rendered from saved synthetic material via the My desk tool card."
+    },
+    {
+      "role": "local",
+      "feature": "local-book",
+      "label": "Book study mode",
+      "status": "captured",
+      "screenshots": [
+        "local-book"
+      ],
+      "notes": "Rendered from the saved synthetic document."
+    },
+    {
+      "role": "local",
+      "feature": "local-memory",
+      "label": "Memory practice mode",
+      "status": "captured",
+      "screenshots": [
+        "local-memory"
+      ],
+      "notes": "Rendered from saved synthetic material via the My desk tool card."
+    },
+    {
+      "role": "local",
+      "feature": "local-progress",
+      "label": "Progress view",
+      "status": "captured",
+      "screenshots": [
+        "local-progress"
+      ],
+      "notes": "Visible local progress view from the guest session."
+    },
+    {
+      "role": "local",
+      "feature": "local-settings",
+      "label": "Settings view",
+      "status": "captured",
+      "screenshots": [
+        "local-settings"
+      ],
+      "notes": "Visible local settings view from the guest session."
+    },
+    {
+      "role": "student",
+      "feature": "student-home",
+      "label": "Home and quick links",
+      "status": "captured",
+      "screenshots": [
+        "student-home",
+        "student-home-mobile"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-classes",
+      "label": "Classes and join flow",
+      "status": "captured",
+      "screenshots": [
+        "student-classes"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-class-detail",
+      "label": "Class detail and classmates",
+      "status": "captured",
+      "screenshots": [
+        "student-class-detail"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-schedule",
+      "label": "Now / Next schedule",
+      "status": "captured",
+      "screenshots": [
+        "student-schedule"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-sets",
+      "label": "Published study set",
+      "status": "captured",
+      "screenshots": [
+        "student-sets"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-practice-quiz",
+      "label": "Practice quiz questions",
+      "status": "captured",
+      "screenshots": [
+        "student-practice-questions"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-practice-result",
+      "label": "Server-checked quiz result",
+      "status": "captured",
+      "screenshots": [
+        "student-practice-result"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-test-markers",
+      "label": "Past-test reports",
+      "status": "captured",
+      "screenshots": [
+        "student-test-markers"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-peer-connection",
+      "label": "Peer invitation and accepted connection",
+      "status": "captured",
+      "screenshots": [
+        "student-peer-invite",
+        "student-chat-student-view"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-chat",
+      "label": "Two-sided peer chat",
+      "status": "captured",
+      "screenshots": [
+        "student-chat-student-view",
+        "student-chat-peer-view"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-challenge-invite",
+      "label": "Challenge invitation",
+      "status": "captured",
+      "screenshots": [
+        "student-challenge-invite",
+        "student-challenge-incoming-peer"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-challenge-active",
+      "label": "Accepted challenge",
+      "status": "captured",
+      "screenshots": [
+        "student-challenge-active"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-challenge-questions",
+      "label": "Challenge questions",
+      "status": "captured",
+      "screenshots": [
+        "student-challenge-questions"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-challenge-result",
+      "label": "Challenge waiting and completed result",
+      "status": "captured",
+      "screenshots": [
+        "student-challenge-waiting",
+        "student-challenge-completed"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-leaderboard",
+      "label": "Opt-in class leaderboard",
+      "status": "captured",
+      "screenshots": [
+        "student-leaderboard"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-assignments",
+      "label": "Assignments",
+      "status": "captured",
+      "screenshots": [
+        "student-assignments"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-submission",
+      "label": "Received submission and teacher feedback",
+      "status": "captured",
+      "screenshots": [
+        "student-assignments"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-settings",
+      "label": "Account settings",
+      "status": "captured",
+      "screenshots": [
+        "student-settings"
+      ]
+    },
+    {
+      "role": "student",
+      "feature": "student-peer-blocking",
+      "label": "Peer blocking",
+      "status": "captured",
+      "screenshots": [
+        "student-peer-blocking"
+      ],
+      "notes": "Captured last, after all two-sided chat, challenge and other portal screenshots. A real block was confirmed through the UI; the server then revokes chat, invitations and the connection both ways."
+    },
+    {
+      "role": "student",
+      "feature": "student-notifications",
+      "label": "Notification settings (inactive server)",
+      "status": "captured",
+      "screenshots": [
+        "student-notifications"
+      ],
+      "notes": "Rendered inside My account by the frontend integration. Captured only when GET /api/push/config reports configured:false; no key or subscription is fabricated."
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-home",
+      "label": "Home",
+      "status": "captured",
+      "screenshots": [
+        "teacher-home"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-classes",
+      "label": "Classes",
+      "status": "captured",
+      "screenshots": [
+        "teacher-classes"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-class-create",
+      "label": "Create section form",
+      "status": "captured",
+      "screenshots": [
+        "teacher-classes"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-roster",
+      "label": "Manage pending/approved roster",
+      "status": "captured",
+      "screenshots": [
+        "teacher-roster"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-announcements",
+      "label": "Announcements",
+      "status": "captured",
+      "screenshots": [
+        "teacher-class-detail",
+        "teacher-class-posts"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-discussions",
+      "label": "Class discussions",
+      "status": "captured",
+      "screenshots": [
+        "teacher-class-detail",
+        "teacher-class-posts"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-sets-draft",
+      "label": "Draft study set",
+      "status": "captured",
+      "screenshots": [
+        "teacher-sets",
+        "teacher-set-review"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-sets-review",
+      "label": "Draft cards review",
+      "status": "captured",
+      "screenshots": [
+        "teacher-set-review"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-sets-published",
+      "label": "Published class set",
+      "status": "captured",
+      "screenshots": [
+        "teacher-sets"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-submissions-feedback",
+      "label": "Assignment submissions and feedback",
+      "status": "captured",
+      "screenshots": [
+        "teacher-homework-review"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-progress",
+      "label": "Class progress",
+      "status": "captured",
+      "screenshots": [
+        "teacher-progress"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-moderation",
+      "label": "Reports and support",
+      "status": "captured",
+      "screenshots": [
+        "teacher-moderation",
+        "teacher-class-detail"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-settings",
+      "label": "Account settings",
+      "status": "captured",
+      "screenshots": [
+        "teacher-settings"
+      ]
+    },
+    {
+      "role": "teacher",
+      "feature": "teacher-notifications",
+      "label": "Notification settings (inactive server)",
+      "status": "captured",
+      "screenshots": [
+        "teacher-notifications"
+      ],
+      "notes": "Captured only when the notification section is mounted and the real local server reports push as unconfigured."
+    },
+    {
+      "role": "parent",
+      "feature": "parent-home",
+      "label": "Home",
+      "status": "captured",
+      "screenshots": [
+        "parent-home"
+      ]
+    },
+    {
+      "role": "parent",
+      "feature": "parent-family-child-work",
+      "label": "Approved linked child work",
+      "status": "captured",
+      "screenshots": [
+        "parent-family-child-work"
+      ]
+    },
+    {
+      "role": "parent",
+      "feature": "parent-family-quiz",
+      "label": "Parent quiz and checked result",
+      "status": "captured",
+      "screenshots": [
+        "parent-quiz-questions",
+        "parent-quiz-result"
+      ]
+    },
+    {
+      "role": "parent",
+      "feature": "parent-settings",
+      "label": "Account settings",
+      "status": "captured",
+      "screenshots": [
+        "parent-settings"
+      ]
+    },
+    {
+      "role": "parent",
+      "feature": "parent-notifications",
+      "label": "Notification settings (inactive server)",
+      "status": "captured",
+      "screenshots": [
+        "parent-notifications"
+      ],
+      "notes": "Captured only when the notification section is mounted and push is unconfigured."
+    },
+    {
+      "role": "parent",
+      "feature": "parent-notifications-attention",
+      "label": "Parent attention detail",
+      "status": "captured",
+      "screenshots": [
+        "parent-notifications-attention"
+      ],
+      "notes": "Detail card backed by GET /api/push/attention. Not captured when the card is absent or push is configured."
+    },
+    {
+      "role": "admin",
+      "feature": "admin-home",
+      "label": "Home",
+      "status": "captured",
+      "screenshots": [
+        "admin-home"
+      ]
+    },
+    {
+      "role": "admin",
+      "feature": "admin-school-overview",
+      "label": "School overview",
+      "status": "captured",
+      "screenshots": [
+        "admin-school-overview"
+      ]
+    },
+    {
+      "role": "admin",
+      "feature": "admin-account-approvals",
+      "label": "Account approvals",
+      "status": "captured",
+      "screenshots": [
+        "admin-approvals"
+      ]
+    },
+    {
+      "role": "admin",
+      "feature": "admin-moderation",
+      "label": "School-wide moderation",
+      "status": "captured",
+      "screenshots": [
+        "admin-moderation"
+      ]
+    },
+    {
+      "role": "admin",
+      "feature": "admin-family-approvals",
+      "label": "Family link approvals",
+      "status": "captured",
+      "screenshots": [
+        "admin-family-requests"
+      ]
+    },
+    {
+      "role": "admin",
+      "feature": "admin-settings",
+      "label": "Account settings",
+      "status": "captured",
+      "screenshots": [
+        "admin-settings"
+      ]
+    },
+    {
+      "role": "admin",
+      "feature": "admin-notifications",
+      "label": "Notification settings (inactive server)",
+      "status": "captured",
+      "screenshots": [
+        "admin-notifications"
+      ],
+      "notes": "Captured only when the notification section is mounted and push is unconfigured."
+    }
+  ]
+}

@@ -12,8 +12,9 @@
 // - Parents may quiz a linked child only from published class sets, sets
 //   explicitly shared with the child/parent, or their own sets. Draft keys are
 //   never exposed.
-// - Reminder preferences are stored. Only in-app due-tomorrow reminders exist;
-//   no email/push/text delivery is simulated.
+// - Reminder preferences here drive the in-app due-tomorrow list only. The
+//   optional Web Push digest lives in push.mjs and reuses dueTomorrowEntries()/
+//   overdueAttentionEntries(); this module does not simulate external delivery.
 // - Guided breakdowns come from fixed text rules and are labelled "not AI".
 
 import { fail, id, now, str, oneOf, publicUser } from './utils.mjs';
@@ -592,6 +593,147 @@ function unfinished(item, state) {
   return item.dueDate && !state?.done && !state?.submittedAt;
 }
 
+/**
+ * Unfinished work due tomorrow that this user may currently see. This is the
+ * single permission-aware source for in-app due reminders and Web Push, so a
+ * revoked class membership, archived class, unverified teacher or revoked
+ * family link stops both channels. It intentionally returns records, not a
+ * lockscreen payload; callers must never expose private names or assignment
+ * text to a push provider.
+ */
+export function dueTomorrowEntries(store, user, { today = schoolDate() } = {}) {
+  const target = addDays(today, 1);
+  const entries = [];
+  const seen = new Set();
+  const add = (homework, state, child = null) => {
+    if (homework.dueDate !== target || !unfinished(homework, state)) return;
+    const key = `${child?.id ?? ''}:${homework.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    entries.push({ homework, state: state ?? null, child: child ?? null });
+  };
+
+  if (user.role === 'parent') {
+    for (const link of store.list('familyLinks')) {
+      if (link.parentId !== user.id || link.status !== 'approved') continue;
+      const child = store.get('users', link.childId);
+      if (!child || !isActiveStudent(child) || !linkedChild(store, user, child.id)) continue;
+      for (const homework of childAssignments(store, child)) {
+        add(homework, stateFor(store, homework.id, child.id), child);
+      }
+    }
+  } else {
+    for (const homework of accessibleHomework(store, user, { includeAdminClasses: false })) {
+      add(homework, stateFor(store, homework.id, user.id));
+    }
+  }
+  return entries;
+}
+
+function enrollmentTimestamp(membership) {
+  for (const key of ['approvedAt', 'createdAt', 'decidedAt', 'joinedAt', 'enrolledAt']) {
+    if (typeof membership?.[key] !== 'string') continue;
+    const stamp = Date.parse(membership[key]);
+    if (Number.isFinite(stamp)) return stamp;
+  }
+  return null;
+}
+
+function assignmentPredatesEnrollment(homework, membership) {
+  const assignedAt = typeof homework?.createdAt === 'string' ? Date.parse(homework.createdAt) : NaN;
+  const enrolledAt = enrollmentTimestamp(membership);
+  return Number.isFinite(assignedAt)
+    && Number.isFinite(enrolledAt)
+    && assignedAt < enrolledAt;
+}
+
+/**
+ * Role-scoped in-app work that is past its due date and still has no recorded
+ * completion or received submission. This is deliberately not a claim about
+ * attendance, activity, grades or verified missing schoolwork:
+ *
+ * - students see only their own eligible personal/class work;
+ * - parents see only current approved linked-child class work;
+ * - verified teachers see only current approved pupils in their own active
+ *   classes (one row per pupil/assignment).
+ *
+ * Removed memberships, revoked family links, archived classes, stale owners,
+ * done/self-reported-complete work and received submissions are re-checked on
+ * every call. When timestamps exist, an assignment created before a pupil's
+ * enrollment is excluded for that pupil.
+ */
+export function overdueAttentionEntries(store, user, { today = schoolDate() } = {}) {
+  const entries = [];
+  const seen = new Set();
+  const add = (homework, state, membership, { child = null, student = null } = {}) => {
+    if (!homework || !isValidDateOnly(homework.dueDate) || homework.dueDate >= today) return;
+    if (state?.done || state?.doneAt || state?.submittedAt) return;
+    if (homework.kind === 'class' && !assignmentOwnerIsCurrent(store, homework)) return;
+    if (assignmentPredatesEnrollment(homework, membership)) return;
+    const key = `${child?.id ?? ''}:${student?.id ?? ''}:${homework.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    entries.push({
+      homework,
+      state: state ?? null,
+      child,
+      student,
+      classroom: homework.classId ? store.get('classes', homework.classId) : null
+    });
+  };
+
+  if (user.role === 'parent') {
+    for (const link of store.list('familyLinks')) {
+      if (link.parentId !== user.id || link.status !== 'approved') continue;
+      const child = store.get('users', link.childId);
+      if (!child || !isActiveStudent(child) || !linkedChild(store, user, child.id)) continue;
+      for (const homework of childAssignments(store, child)) {
+        const membership = store.get('memberships', `${homework.classId}:${child.id}`);
+        add(homework, stateFor(store, homework.id, child.id), membership, { child });
+      }
+    }
+  } else if (user.role === 'teacher') {
+    if (!user.verified) return [];
+    for (const classroom of store.list('classes')) {
+      if (classroom.teacherId !== user.id || !classOwnerIsCurrent(store, classroom)) continue;
+      const assignments = store.list('homework').filter((homework) => (
+        homework.kind === 'class'
+        && homework.classId === classroom.id
+        && homework.ownerId === user.id
+        && assignmentOwnerIsCurrent(store, homework)
+      ));
+      if (!assignments.length) continue;
+      for (const membership of store.list('memberships')) {
+        if (membership.classId !== classroom.id || membership.status !== 'approved') continue;
+        const pupil = store.get('users', membership.userId);
+        if (
+          !pupil
+          || pupil.role !== 'student'
+          || !pupil.verified
+          || !isClassMember(store, pupil, classroom.id)
+        ) continue;
+        for (const homework of assignments) {
+          add(homework, stateFor(store, homework.id, pupil.id), membership, { student: pupil });
+        }
+      }
+    }
+  } else if (user.role === 'student') {
+    for (const homework of accessibleHomework(store, user, { includeAdminClasses: false })) {
+      const membership = homework.kind === 'class'
+        ? store.get('memberships', `${homework.classId}:${user.id}`)
+        : null;
+      add(homework, stateFor(store, homework.id, user.id), membership);
+    }
+  }
+
+  entries.sort((a, b) => (
+    String(a.homework.dueDate).localeCompare(String(b.homework.dueDate))
+    || String(a.homework.createdAt ?? '').localeCompare(String(b.homework.createdAt ?? ''))
+    || String(a.homework.id).localeCompare(String(b.homework.id))
+  ));
+  return entries;
+}
+
 // ---------------------------------------------------------------- routes
 
 export function registerHomework(router) {
@@ -1101,34 +1243,16 @@ export function registerHomework(router) {
 
   router.get('/api/reminders/due', ({ store, user }) => {
     const preferences = preferencesFor(store, user.id);
-    const target = addDays(schoolDate(), 1);
     const items = new Map();
-    const add = (homework, state, child = null) => {
-      if (homework.dueDate !== target || !unfinished(homework, state)) return;
+    for (const { homework, state, child } of dueTomorrowEntries(store, user)) {
       const key = `${child?.id ?? ''}:${homework.id}`;
       if (!items.has(key)) items.set(key, reminderItem(store, homework, state, child));
-    };
-
-    if (user.role === 'parent') {
-      for (const link of store.list('familyLinks')) {
-        if (link.parentId !== user.id || link.status !== 'approved') continue;
-        const child = store.get('users', link.childId);
-        if (!child || !isActiveStudent(child) || !linkedChild(store, user, child.id)) continue;
-        for (const homework of childAssignments(store, child)) {
-          add(homework, stateFor(store, homework.id, child.id), child);
-        }
-      }
-    } else {
-      for (const homework of accessibleHomework(store, user, { includeAdminClasses: false })) {
-        add(homework, stateFor(store, homework.id, user.id));
-      }
     }
-
     const enabled = Boolean(preferences.inAppDueTomorrow);
     return {
       items: enabled ? [...items.values()].sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))) : [],
       meta: {
-        date: target,
+        date: addDays(schoolDate(), 1),
         timezone: SCHOOL_TIMEZONE,
         enabled,
         digestTime: preferences.digestTime,

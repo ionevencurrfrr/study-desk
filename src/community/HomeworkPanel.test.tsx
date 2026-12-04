@@ -113,6 +113,9 @@ describe('HomeworkPanel', () => {
 
     render(<HomeworkPanel user={student} />);
 
+    expect(screen.getByRole('heading', { name: 'Assignments' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Assignment date filter' })).toBeInTheDocument();
+    expect(screen.getByText(/Study guides and teacher practice live here as assignments/)).toBeInTheDocument();
     await screen.findByRole('heading', { name: 'Cell lab write-up' });
     expect(screen.getAllByText('Not marked done').length).toBeGreaterThan(0);
     expect(screen.getAllByText('No submission received').length).toBeGreaterThan(0);
@@ -136,10 +139,10 @@ describe('HomeworkPanel', () => {
     expect(screen.getByText(/fixed rules, not AI/i)).toBeInTheDocument();
     expect(screen.getByText('Work through: Read pages 40-52 and answer the questions.')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Homework title'), { target: { value: 'Read poem' } });
+    fireEvent.change(screen.getByLabelText('Personal assignment title'), { target: { value: 'Read poem' } });
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'English' } });
     fireEvent.change(screen.getByLabelText('Due date'), { target: { value: '2026-12-07' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save personal homework' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save personal assignment' }));
     await waitFor(() => expect(createBody).toMatchObject({
       title: 'Read poem', subject: 'English', dueDate: '2026-12-07'
     }));

@@ -517,7 +517,8 @@ const CONTENT_TYPES = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json'
 };
 
 function serveStatic(req, res, staticDir, pathname) {
@@ -601,8 +602,18 @@ export function createApp(options = {}) {
   router.public.get('/api/config', () => ({
     name: 'StuddyBuddy',
     community: 'River Dell',
+    district: 'River Dell School District',
+    brand: 'StuddyBuddy · River Dell School District',
     unofficial: true,
-    capabilities: { ai: false, externalReminders: false },
+    capabilities: {
+      ai: false,
+      externalReminders: false,
+      // Only composed apps install the optional push routes. A separate flag
+      // reports whether delivery is actually configured; never conflate the two.
+      ...(options.pushInstalled === true
+        ? { push: true, pushConfigured: options.pushConfigured === true }
+        : {})
+    },
     communityEnabled: true,
     registrationOpen,
     passwordMinLength: PASSWORD_MIN_LENGTH,

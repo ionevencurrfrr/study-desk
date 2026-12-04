@@ -194,7 +194,7 @@ export function HomeworkPanel({ user }: { user: Viewer }) {
     setError('');
     setNotice('');
     if (!personal.title.trim() || !personal.dueDate) {
-      setError('A title and due date are required for personal homework.');
+      setError('A title and due date are required for a personal assignment.');
       return;
     }
     try {
@@ -206,7 +206,7 @@ export function HomeworkPanel({ user }: { user: Viewer }) {
         dueTime: personal.dueTime || null
       });
       setPersonal(EMPTY_PERSONAL);
-      setNotice('Personal homework saved privately to your account.');
+      setNotice('Personal assignment saved privately to your account.');
       await loadHomework();
       await loadReminders();
     } catch (createError) {
@@ -339,17 +339,18 @@ export function HomeworkPanel({ user }: { user: Viewer }) {
 
   return (
     <section className="community-panel" aria-labelledby="homework-heading">
-      <h2 id="homework-heading">Homework</h2>
+      <h2 id="homework-heading">Assignments</h2>
       <p className="community-muted">
-        Personal tasks are private. Class assignments come only from your approved classes. Done, submitted
-        work and teacher feedback are tracked separately.
+        Personal assignments are private. Class work comes only from your approved classes. Study guides and
+        teacher practice live here as assignments too. Done, submitted work and teacher feedback stay separate —
+        this is not a gradebook.
       </p>
       {error ? <p className="community-error" role="alert">{error}</p> : null}
       {notice ? <p className="community-muted" role="status">{notice}</p> : null}
 
       <div className="community-card">
-        <h3>Homework list</h3>
-        <div className="community-actions" role="group" aria-label="Homework date filter">
+        <h3>Assignment list</h3>
+        <div className="community-actions" role="group" aria-label="Assignment date filter">
           {VIEWS.map((option) => (
             <button
               key={option.value}
@@ -362,9 +363,9 @@ export function HomeworkPanel({ user }: { user: Viewer }) {
             </button>
           ))}
         </div>
-        {loading ? <p className="community-muted">Loading homework…</p> : null}
+        {loading ? <p className="community-muted">Loading assignments…</p> : null}
         {!loading && items.length === 0 ? (
-          <p className="community-muted">No homework matches this view.</p>
+          <p className="community-muted">No assignments match this view.</p>
         ) : null}
         {!loading && items.length > 0 ? (
           <div className="community-grid">
@@ -376,7 +377,7 @@ export function HomeworkPanel({ user }: { user: Viewer }) {
                   <div className="community-row">
                     <h4 id={`homework-${item.id}`}>{item.title}</h4>
                     <span className="community-badge">
-                      {item.source === 'teacher' ? 'Teacher assignment' : 'Personal task'}
+                      {item.source === 'teacher' ? 'Teacher assignment' : 'Personal assignment'}
                     </span>
                     <span className="community-badge">{item.dueStatus}</span>
                   </div>
@@ -539,9 +540,9 @@ export function HomeworkPanel({ user }: { user: Viewer }) {
       </div>
 
       <div className="community-grid">
-        <form className="community-card" onSubmit={createPersonal} aria-label="Add personal homework">
-          <h3>Add personal homework</h3>
-          <label htmlFor="homework-title">Homework title</label>
+        <form className="community-card" onSubmit={createPersonal} aria-label="Add personal assignment">
+          <h3>Add a personal assignment</h3>
+          <label htmlFor="homework-title">Personal assignment title</label>
           <input
             id="homework-title"
             value={personal.title}
@@ -580,7 +581,7 @@ export function HomeworkPanel({ user }: { user: Viewer }) {
             maxLength={8000}
           />
           <div className="community-actions">
-            <button className="primary" type="submit">Save personal homework</button>
+            <button className="primary" type="submit">Save personal assignment</button>
           </div>
         </form>
 
@@ -676,7 +677,7 @@ export function HomeworkPanel({ user }: { user: Viewer }) {
             </p>
             {due?.meta.enabled ? (
               due.items.length === 0 ? (
-                <p className="community-muted">No unfinished homework is due tomorrow.</p>
+                <p className="community-muted">No unfinished assignments are due tomorrow.</p>
               ) : (
                 <ul>
                   {due.items.map((reminder) => (
