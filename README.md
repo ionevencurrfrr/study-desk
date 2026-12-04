@@ -2,6 +2,10 @@
 
 Standalone, local-first study application. React + TypeScript + Vite. No backend, account service, analytics, advertising, billing or AI API key. This build offers **source-based study tools, not generative AI**.
 
+## Next-version scope (not implemented)
+
+See [ROADMAP.md](ROADMAP.md) for the consolidated River Dell-only community plan, first-release essentials, later paid-school add-ons and explicitly deferred ideas. [PRODUCT.md](PRODUCT.md) defines the connection-first experience; [TEACHER-CLASSROOM-PLAN.md](TEACHER-CLASSROOM-PLAN.md) contains supporting workflow details. These documents do not turn this local-first build into a shared platform. Online accounts, classrooms, peer messaging/challenges, parent/school portals, attendance and recording are not implemented. No deployment, DNS change, purchase or deploy-key setup is part of the planning update.
+
 ## Run and maintain
 
 Use a supported Node.js release compatible with the locked dependencies.
