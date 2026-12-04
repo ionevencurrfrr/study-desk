@@ -1,0 +1,593 @@
+{
+  "schemaVersion": 1,
+  "app": "study-desk",
+  "fixture": "synthetic",
+  "note": "Synthetic QA fixtures only. No production accounts, credentials, recovery codes or external notifications are used.",
+  "screenshotCount": 72,
+  "countsByRole": {
+    "signed-out": 4,
+    "local": 19,
+    "student": 23,
+    "teacher": 12,
+    "parent": 7,
+    "admin": 7
+  },
+  "screenshots": [
+    {
+      "id": "auth-login",
+      "role": "signed-out",
+      "feature": "auth-login",
+      "label": "Signed-out login",
+      "file": "screenshots/auth-login.png",
+      "status": "captured"
+    },
+    {
+      "id": "auth-register",
+      "role": "signed-out",
+      "feature": "auth-register",
+      "label": "Registration form",
+      "file": "screenshots/auth-register.png",
+      "status": "captured"
+    },
+    {
+      "id": "auth-recovery",
+      "role": "signed-out",
+      "feature": "auth-recovery",
+      "label": "Account recovery form",
+      "file": "screenshots/auth-recovery.png",
+      "status": "captured"
+    },
+    {
+      "id": "auth-login-mobile",
+      "role": "signed-out",
+      "feature": "auth-responsive",
+      "label": "Signed-out login at phone width",
+      "file": "screenshots/auth-login-mobile.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-welcome",
+      "role": "local",
+      "feature": "local-welcome",
+      "label": "Private desk welcome and study tools",
+      "file": "screenshots/local-welcome.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-onboarding",
+      "role": "local",
+      "feature": "local-onboarding",
+      "label": "Private desk setup questions",
+      "file": "screenshots/local-onboarding.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-dashboard",
+      "role": "local",
+      "feature": "local-dashboard",
+      "label": "Private desk dashboard",
+      "file": "screenshots/local-dashboard.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-import-ui",
+      "role": "local",
+      "feature": "local-pdf-photo-extraction",
+      "label": "PDF/photo import controls (UI only)",
+      "file": "screenshots/local-import-ui.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-library-review",
+      "role": "local",
+      "feature": "local-library",
+      "label": "Pasted notes review before saving",
+      "file": "screenshots/local-library-review.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-flashcards",
+      "role": "local",
+      "feature": "local-flashcards",
+      "label": "Private flashcards from saved notes",
+      "file": "screenshots/local-flashcards.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-quiz",
+      "role": "local",
+      "feature": "local-quiz",
+      "label": "Private practice quiz from saved notes",
+      "file": "screenshots/local-quiz.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-recaps",
+      "role": "local",
+      "feature": "local-test-recaps",
+      "label": "Test recap compose form",
+      "file": "screenshots/local-recaps.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-recaps-review",
+      "role": "local",
+      "feature": "local-test-recaps",
+      "label": "Generated test recap review",
+      "file": "screenshots/local-recaps-review.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-tutor",
+      "role": "local",
+      "feature": "local-tutor",
+      "label": "Private study tutor mode",
+      "file": "screenshots/local-tutor.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-notes",
+      "role": "local",
+      "feature": "local-tutor",
+      "label": "Private smart notes mode",
+      "file": "screenshots/local-notes.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-cram",
+      "role": "local",
+      "feature": "local-cram",
+      "label": "Cram timer running",
+      "file": "screenshots/local-cram.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-progress",
+      "role": "local",
+      "feature": "local-progress",
+      "label": "Private progress view",
+      "file": "screenshots/local-progress.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-settings",
+      "role": "local",
+      "feature": "local-settings",
+      "label": "Private settings view",
+      "file": "screenshots/local-settings.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-practice-test",
+      "role": "local",
+      "feature": "local-practice-test",
+      "label": "Private practice test mode",
+      "file": "screenshots/local-practice-test.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-book",
+      "role": "local",
+      "feature": "local-book",
+      "label": "Private book study mode",
+      "file": "screenshots/local-book.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-memory",
+      "role": "local",
+      "feature": "local-memory",
+      "label": "Private memory practice mode",
+      "file": "screenshots/local-memory.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-profile-create",
+      "role": "local",
+      "feature": "local-encrypted-profile",
+      "label": "Encrypted profile create form (UI only)",
+      "file": "screenshots/local-profile-create.png",
+      "status": "captured"
+    },
+    {
+      "id": "local-profile-unlock",
+      "role": "local",
+      "feature": "local-encrypted-profile",
+      "label": "Encrypted profile unlock form (UI only)",
+      "file": "screenshots/local-profile-unlock.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-home",
+      "role": "student",
+      "feature": "student-home",
+      "label": "Student home",
+      "file": "screenshots/student-home.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-home-mobile",
+      "role": "student",
+      "feature": "student-home-responsive",
+      "label": "Student home at phone width",
+      "file": "screenshots/student-home-mobile.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-classes",
+      "role": "student",
+      "feature": "student-classes",
+      "label": "Student classes and join flow",
+      "file": "screenshots/student-classes.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-class-detail",
+      "role": "student",
+      "feature": "student-class-detail",
+      "label": "Student class detail and classmates",
+      "file": "screenshots/student-class-detail.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-schedule",
+      "role": "student",
+      "feature": "student-schedule",
+      "label": "Student Now / Next schedule",
+      "file": "screenshots/student-schedule.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-sets",
+      "role": "student",
+      "feature": "student-sets",
+      "label": "Student published study set",
+      "file": "screenshots/student-sets.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-practice-questions",
+      "role": "student",
+      "feature": "student-practice-quiz",
+      "label": "Student practice quiz questions",
+      "file": "screenshots/student-practice-questions.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-practice-result",
+      "role": "student",
+      "feature": "student-practice-result",
+      "label": "Student practice quiz result",
+      "file": "screenshots/student-practice-result.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-test-markers",
+      "role": "student",
+      "feature": "student-test-markers",
+      "label": "Past-test reports with counts",
+      "file": "screenshots/student-test-markers.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-peer-invite",
+      "role": "student",
+      "feature": "student-peer-connection",
+      "label": "Peer invitation waiting for response",
+      "file": "screenshots/student-peer-invite.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-chat-student-view",
+      "role": "student",
+      "feature": "student-chat",
+      "label": "Student side of a real two-sided chat",
+      "file": "screenshots/student-chat-student-view.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-chat-peer-view",
+      "role": "student",
+      "feature": "student-chat",
+      "label": "Peer side of the same chat with reply",
+      "file": "screenshots/student-chat-peer-view.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-challenge-invite",
+      "role": "student",
+      "feature": "student-challenge-invite",
+      "label": "Head-to-head invitation pending",
+      "file": "screenshots/student-challenge-invite.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-challenge-incoming-peer",
+      "role": "student",
+      "feature": "student-challenge-invite",
+      "label": "Invited peer accepts the challenge",
+      "file": "screenshots/student-challenge-incoming-peer.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-challenge-active",
+      "role": "student",
+      "feature": "student-challenge-active",
+      "label": "Accepted challenge ready to answer",
+      "file": "screenshots/student-challenge-active.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-challenge-questions",
+      "role": "student",
+      "feature": "student-challenge-questions",
+      "label": "Challenge questions",
+      "file": "screenshots/student-challenge-questions.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-challenge-waiting",
+      "role": "student",
+      "feature": "student-challenge-result",
+      "label": "Challenge waiting for the other student",
+      "file": "screenshots/student-challenge-waiting.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-challenge-completed",
+      "role": "student",
+      "feature": "student-challenge-result",
+      "label": "Completed challenge scores",
+      "file": "screenshots/student-challenge-completed.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-leaderboard",
+      "role": "student",
+      "feature": "student-leaderboard",
+      "label": "Opt-in class practice leaderboard",
+      "file": "screenshots/student-leaderboard.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-assignments",
+      "role": "student",
+      "feature": "student-assignments",
+      "label": "Assignments with submission and teacher feedback",
+      "file": "screenshots/student-assignments.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-settings",
+      "role": "student",
+      "feature": "student-settings",
+      "label": "Student account settings",
+      "file": "screenshots/student-settings.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-notifications",
+      "role": "student",
+      "feature": "student-notifications",
+      "label": "Student notification settings with inactive server",
+      "file": "screenshots/student-notifications.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-home",
+      "role": "teacher",
+      "feature": "teacher-home",
+      "label": "Teacher home",
+      "file": "screenshots/teacher-home.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-classes",
+      "role": "teacher",
+      "feature": "teacher-classes",
+      "label": "Teacher sections and create form",
+      "file": "screenshots/teacher-classes.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-class-detail",
+      "role": "teacher",
+      "feature": "teacher-class-detail",
+      "label": "Teacher managed section, announcements and discussions",
+      "file": "screenshots/teacher-class-detail.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-class-posts",
+      "role": "teacher",
+      "feature": "teacher-class-detail",
+      "label": "Announcement and discussion feed",
+      "file": "screenshots/teacher-class-posts.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-roster",
+      "role": "teacher",
+      "feature": "teacher-roster",
+      "label": "Pending and approved roster controls",
+      "file": "screenshots/teacher-roster.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-sets",
+      "role": "teacher",
+      "feature": "teacher-sets",
+      "label": "Draft and published study sets",
+      "file": "screenshots/teacher-sets.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-set-review",
+      "role": "teacher",
+      "feature": "teacher-set-review",
+      "label": "Draft study set cards under review",
+      "file": "screenshots/teacher-set-review.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-homework-review",
+      "role": "teacher",
+      "feature": "teacher-submissions-feedback",
+      "label": "Assignment submissions and feedback",
+      "file": "screenshots/teacher-homework-review.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-progress",
+      "role": "teacher",
+      "feature": "teacher-progress",
+      "label": "Class progress",
+      "file": "screenshots/teacher-progress.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-moderation",
+      "role": "teacher",
+      "feature": "teacher-moderation",
+      "label": "Reports and support review queue",
+      "file": "screenshots/teacher-moderation.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-settings",
+      "role": "teacher",
+      "feature": "teacher-settings",
+      "label": "Teacher account settings",
+      "file": "screenshots/teacher-settings.png",
+      "status": "captured"
+    },
+    {
+      "id": "teacher-notifications",
+      "role": "teacher",
+      "feature": "teacher-notifications",
+      "label": "Teacher notification settings with inactive server",
+      "file": "screenshots/teacher-notifications.png",
+      "status": "captured"
+    },
+    {
+      "id": "parent-home",
+      "role": "parent",
+      "feature": "parent-home",
+      "label": "Parent home",
+      "file": "screenshots/parent-home.png",
+      "status": "captured"
+    },
+    {
+      "id": "parent-family-child-work",
+      "role": "parent",
+      "feature": "parent-family-child-work",
+      "label": "Approved child work and feedback",
+      "file": "screenshots/parent-family-child-work.png",
+      "status": "captured"
+    },
+    {
+      "id": "parent-quiz-questions",
+      "role": "parent",
+      "feature": "parent-family-quiz",
+      "label": "Parent quiz from permitted class set",
+      "file": "screenshots/parent-quiz-questions.png",
+      "status": "captured"
+    },
+    {
+      "id": "parent-quiz-result",
+      "role": "parent",
+      "feature": "parent-family-quiz",
+      "label": "Parent quiz checked result",
+      "file": "screenshots/parent-quiz-result.png",
+      "status": "captured"
+    },
+    {
+      "id": "parent-settings",
+      "role": "parent",
+      "feature": "parent-settings",
+      "label": "Parent account settings",
+      "file": "screenshots/parent-settings.png",
+      "status": "captured"
+    },
+    {
+      "id": "parent-notifications",
+      "role": "parent",
+      "feature": "parent-notifications",
+      "label": "Parent notification settings with inactive server",
+      "file": "screenshots/parent-notifications.png",
+      "status": "captured"
+    },
+    {
+      "id": "parent-notifications-attention",
+      "role": "parent",
+      "feature": "parent-notifications",
+      "label": "Parent attention detail from push API",
+      "file": "screenshots/parent-notifications-attention.png",
+      "status": "captured"
+    },
+    {
+      "id": "admin-home",
+      "role": "admin",
+      "feature": "admin-home",
+      "label": "Principal home",
+      "file": "screenshots/admin-home.png",
+      "status": "captured"
+    },
+    {
+      "id": "admin-school-overview",
+      "role": "admin",
+      "feature": "admin-school-overview",
+      "label": "School overview",
+      "file": "screenshots/admin-school-overview.png",
+      "status": "captured"
+    },
+    {
+      "id": "admin-approvals",
+      "role": "admin",
+      "feature": "admin-account-approvals",
+      "label": "Account approvals",
+      "file": "screenshots/admin-approvals.png",
+      "status": "captured"
+    },
+    {
+      "id": "admin-moderation",
+      "role": "admin",
+      "feature": "admin-moderation",
+      "label": "School-wide moderation queue",
+      "file": "screenshots/admin-moderation.png",
+      "status": "captured"
+    },
+    {
+      "id": "admin-family-requests",
+      "role": "admin",
+      "feature": "admin-family-approvals",
+      "label": "Family link approvals",
+      "file": "screenshots/admin-family-requests.png",
+      "status": "captured"
+    },
+    {
+      "id": "admin-settings",
+      "role": "admin",
+      "feature": "admin-settings",
+      "label": "Principal account settings",
+      "file": "screenshots/admin-settings.png",
+      "status": "captured"
+    },
+    {
+      "id": "admin-notifications",
+      "role": "admin",
+      "feature": "admin-notifications",
+      "label": "Principal notification settings with inactive server",
+      "file": "screenshots/admin-notifications.png",
+      "status": "captured"
+    },
+    {
+      "id": "student-peer-blocking",
+      "role": "student",
+      "feature": "student-peer-blocking",
+      "label": "Peer blocked after all chat and challenge evidence",
+      "file": "screenshots/student-peer-blocking.png",
+      "status": "captured"
+    }
+  ]
+}
