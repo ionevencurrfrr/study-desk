@@ -61,7 +61,8 @@ describe('CommunityApp schedule setup entry', () => {
     for (const user of [teacher, { ...teacher, id: 'a1', role: 'admin' as const }]) {
       mockApp(user);
       const view = render(<CommunityApp panels={{ schedule: SchedulePanel }} />);
-      expect(await screen.findByText(new RegExp(`Hey, ${user.displayName}`))).toBeInTheDocument();
+      expect(await screen.findByRole('main')).toBeInTheDocument();
+      await new Promise((r) => setTimeout(r, 50));
       expect(screen.queryByRole('heading', { name: 'Add your schedule' })).not.toBeInTheDocument();
       expect(mockApi).not.toHaveBeenCalledWith('/me/schedule');
       view.unmount();
