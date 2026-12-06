@@ -289,6 +289,45 @@ function parseHomeworkFields(body, { partial = false } = {}) {
   return fields;
 }
 
+/**
+ * Validated class-assignment write shared by the HTTP route and the weekly-plan
+ * importer. Callers must have resolved `classroom` through classAccess(); this
+ * helper re-checks the current owner and archived state before writing.
+ */
+export function createClassAssignment(store, user, classroom, body) {
+  requireVerified(user, ['teacher']);
+  if (!classroom || classroom.archived || classroom.teacherId !== user.id) {
+    throw fail(403, 'Only the teacher who owns this class can add assignments.');
+  }
+  const fields = parseHomeworkFields(body);
+  const stamp = now();
+  const homework = {
+    id: id(),
+    kind: 'class',
+    source: 'teacher',
+    ownerId: user.id,
+    classId: classroom.id,
+    ...fields,
+    createdAt: stamp,
+    updatedAt: stamp
+  };
+  store.put('homework', homework);
+  return homework;
+}
+
+/**
+ * Validated field update for an existing class assignment. Submission state
+ * and feedback live in homeworkStates and are deliberately untouched here.
+ */
+export function updateClassAssignment(store, user, homework, body) {
+  requireClassWrite(user, homework);
+  const fields = parseHomeworkFields(body, { partial: true });
+  const updated = { ...homework, ...fields, updatedAt: now() };
+  store.put('homework', updated);
+  return updated;
+}
+
+
 function matchesView(homework, view, today) {
   return view === 'all' || dueBucket(homework.dueDate, today) === view;
 }
@@ -779,19 +818,7 @@ export function registerHomework(router) {
     const classId = str(body?.classId, 120);
     const classroom = classAccess(store, user, classId, true);
     if (classroom.archived) throw fail(409, 'This class is archived.');
-    const fields = parseHomeworkFields(body);
-    const stamp = now();
-    const homework = {
-      id: id(),
-      kind: 'class',
-      source: 'teacher',
-      ownerId: user.id,
-      classId: classroom.id,
-      ...fields,
-      createdAt: stamp,
-      updatedAt: stamp
-    };
-    store.put('homework', homework);
+    const homework = createClassAssignment(store, user, classroom, body);
     return { item: homeworkView(store, homework, user) };
   });
 

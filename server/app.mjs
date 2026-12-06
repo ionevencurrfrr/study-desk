@@ -6,6 +6,9 @@ import {registerHomework} from './homework.mjs';
 import {registerSchool} from './school.mjs';
 import {registerTestMarkers} from './test-markers.mjs';
 import {registerPush, pushConfiguration} from './push.mjs';
+import {registerPersonalSchedule} from './personal-schedule.mjs';
+import {registerExtraHelp} from './extra-help.mjs';
+import {registerWeeklyPlans} from './weekly-plans.mjs';
 
 /**
  * Compose the real community app. `options.push` is the single VAPID
@@ -27,6 +30,9 @@ export function createCommunityApp(options={}){
       registerHomework,
       registerSchool,
       registerTestMarkers,
+      registerPersonalSchedule,
+      registerExtraHelp,
+      registerWeeklyPlans,
       (router) => registerPush(router, pushOptions),
       ...(options.register ?? [])
     ]
