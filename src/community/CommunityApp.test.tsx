@@ -31,7 +31,7 @@ it('adds a compact Extra help entry to the student and teacher home without repl
 it('does not put Extra help on a parent home',async()=>{
   vi.mocked(api).mockImplementation(async(path)=>path==='/config'?{registrationOpen:true}:{user:{...member,id:'p',username:'parentfixture',displayName:'Parent',role:'parent'},csrfToken:'fixture'} as never);
   const {container}=render(<CommunityApp panels={{}}/>);
-  await screen.findByText(/Hey, Parent/);
+  await screen.findByRole('heading',{name:'A little help from home.'});
   expect(container.querySelector('button.community-extra-help-entry')).toBeNull();
   expect(screen.queryByRole('button',{name:'Extra help'})).toBeNull();
 });

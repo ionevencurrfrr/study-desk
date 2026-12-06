@@ -52,7 +52,7 @@ describe('CommunityApp schedule setup entry', () => {
     mockApp(parent);
     render(<CommunityApp panels={{ schedule: SchedulePanel }} />);
 
-    expect(await screen.findByText(/Hey, Parent W/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'A little help from home.' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Add your schedule' })).not.toBeInTheDocument();
     expect(mockApi).not.toHaveBeenCalledWith('/me/schedule');
   });

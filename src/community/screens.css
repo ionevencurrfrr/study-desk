@@ -267,3 +267,23 @@ html[data-brand-theme="classamigo"] .community-unofficial { background: rgba(124
   .community-app .review.has-focus .review-back { display: inline-flex; }
 }
 .community-sidebar { overflow-y: auto; }
+
+/* ---------- Parent home (13) and family practice (14) ---------- */
+.parent-viewing { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.community-app .parent-viewing select { width: auto; min-width: 160px; margin: 0; font-weight: 800; font-size: 1.05rem; }
+.parent-viewing label { font-weight: 800; margin: 0; }
+.parent-together { background: var(--c-yellow); border: 2px solid var(--c-button-border); border-radius: 18px; padding: 22px; box-shadow: 0 5px 0 var(--c-black); color: var(--c-ink); }
+.parent-together h2 { font-size: 1.6rem; margin: 6px 0 !important; }
+.community-app .parent-dark-button { background: var(--c-black); color: var(--c-on-black); border-color: var(--c-black); margin-top: 8px; }
+.community-app ul.parent-work { list-style: none; padding: 0; margin: 0; border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-surface); }
+.parent-work li { padding: 16px 18px; border-bottom: 1px solid var(--c-line); display: grid; gap: 4px; justify-items: start; }
+.parent-work li:last-child { border-bottom: 0; }
+.parent-work h3, .parent-work p { margin: 0 !important; }
+.parent-work p, .parent-work small { color: var(--c-muted); }
+.parent-feedback { background: var(--c-surface-2); border: 1px solid var(--c-line); border-radius: 16px; padding: 18px; }
+.parent-feedback h2 { margin-top: 0 !important; }
+.parent-feedback small { color: var(--c-muted); }
+.family-answer { font-size: 1.25rem; font-weight: 700; margin: 4px 0 12px; }
+.family-rate { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.community-app .family-rate [aria-checked="true"] { background: var(--c-yellow-soft); border-width: 3px; }
+.community-app .family-answer { color: var(--c-ink); }
