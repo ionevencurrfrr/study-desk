@@ -19,3 +19,10 @@ data/
 *.sqlite-wal
 *.db
 !.env.example
+# Secrets and local runtime state (never commit)
+*.pem
+*.key
+credentials*
+secrets/
+deploy/**/.env
+backups/

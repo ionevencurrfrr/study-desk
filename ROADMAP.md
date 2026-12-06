@@ -1,5 +1,9 @@
 # River Dell community: first release and later school add-ons
 
+## Current priority: finish all approved work, core-first
+
+The user clarified that every reviewed screen and requested add-on remains approved. Foundation-first sets implementation order; it does not cancel scope or require repeat design approval. `APPROVED-SCOPE-STATUS.md` records the actual preview-versus-implementation audit, and `BUILD-PRIORITIES.md` sets completion order. Connect approved screens to the working app and finish the requested functionality. Screenshots should demonstrate that completion; deployment and school-system authorization remain separate.
+
 ## Decision and implementation status
 
 This is the canonical scope and prioritization record for the next version. PRODUCT.md defines the experience; TEACHER-CLASSROOM-PLAN.md supplies supporting workflow details where consistent with this document. This roadmap supersedes earlier proposals for unrelated-school expansion, AI-first positioning and treating every idea as a launch requirement.
