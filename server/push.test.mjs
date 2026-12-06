@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -57,6 +57,9 @@ const AT_0659 = new Date(AT_0700.getTime() - 60_000);
 const AT_0720 = new Date(AT_0700.getTime() + 20 * 60_000);
 const AT_0731 = new Date(AT_0700.getTime() + 31 * 60_000);
 const AT_0900 = new Date(AT_0700.getTime() + 2 * 60 * 60_000);
+const AT_1530 = newYorkAt(TODAY, '15:30');
+const AT_2100 = newYorkAt(TODAY, '21:00');
+const AT_2101 = newYorkAt(TODAY, '21:01');
 const AT_NEXT_DAY = newYorkAt(TOMORROW, '07:00');
 
 const VAPID = webpush.generateVAPIDKeys();
@@ -371,6 +374,32 @@ function payloadOf(call) {
   return JSON.parse(call.payload);
 }
 
+function extraNotice(at, overrides = {}) {
+  return {
+    id: 'notice-published-1',
+    sessionId: 'session-private-1',
+    classId: 'class-bio',
+    kind: 'published',
+    title: 'Private Biology extra help',
+    text: 'Room 204 with Ms. Private Teacher. RSVP list attached.',
+    createdAt: new Date(at.getTime() - 60_000).toISOString(),
+    expiresAt: new Date(at.getTime() + 60 * 60_000).toISOString(),
+    ...overrides
+  };
+}
+
+async function setExtraHelpPreferences(ctx, session, patch = {}) {
+  return setPreferences(ctx, session, {
+    enabled: true,
+    homework: false,
+    study: false,
+    overdue: false,
+    extraHelp: true,
+    time: '19:00',
+    ...patch
+  });
+}
+
 function privateSeedText(ctx) {
   const blob = JSON.stringify({
     homework: ctx.app.store.list('homework'),
@@ -460,13 +489,18 @@ test('unconfigured push is honestly disabled, rejects enrollment, and never send
   // Even pre-existing/migrated rows cannot cause delivery without keys.
   ctx.app.store.put('pushPreferences', {
     id: student.user.id, userId: student.user.id, enabled: true, homework: true, study: true,
-    time: '07:00', timezone: 'America/New_York', updatedAt: new Date().toISOString()
+    extraHelp: true, time: '07:00', timezone: 'America/New_York', updatedAt: new Date().toISOString()
   });
   seedSubscription(ctx.app.store, {
     userId: student.user.id, sessionId: sessionIdFrom(student.cookie)
   });
+  let sourceCalls = 0;
   const worker = startWorker(t, ctx, {
     ...options,
+    extraHelpNotifications: async () => {
+      sourceCalls += 1;
+      return [extraNotice(AT_1530)];
+    },
     transport: async () => {
       throw new Error('synthetic transport must not be called without VAPID config');
     }
@@ -474,6 +508,7 @@ test('unconfigured push is honestly disabled, rejects enrollment, and never send
   const result = await worker.stop.runOnce();
   assert.equal(result.configured, false);
   assert.equal(worker.calls.length, 0);
+  assert.equal(sourceCalls, 0, 'the extra-help source is not consulted without keys');
   assert.equal(ctx.app.store.list('pushDeliveries').length, 0);
 });
 
@@ -518,6 +553,7 @@ test('push preferences default off and enforce the 07:00-21:00 school-time windo
     homework: false,
     overdue: false,
     study: false,
+    extraHelp: false,
     time: '19:00',
     timezone: 'America/New_York'
   });
@@ -531,10 +567,11 @@ test('push preferences default off and enforce the 07:00-21:00 school-time windo
   })).status, 403);
 
   const enabled = await setPreferences(ctx, student, {
-    enabled: true, homework: true, overdue: true, study: true, time: '07:00'
+    enabled: true, homework: true, overdue: true, study: true, extraHelp: true, time: '07:00'
   });
   assert.deepEqual(enabled, {
-    enabled: true, homework: true, overdue: true, study: true, time: '07:00', timezone: 'America/New_York'
+    enabled: true, homework: true, overdue: true, study: true, extraHelp: true,
+    time: '07:00', timezone: 'America/New_York'
   });
 
   const partial = await setPreferences(ctx, student, { study: false });
@@ -559,6 +596,9 @@ test('push preferences default off and enforce the 07:00-21:00 school-time windo
   assert.equal((await request('PATCH', '/api/push/preferences', {
     overdue: 'yes'
   })).status, 400);
+  assert.equal((await request('PATCH', '/api/push/preferences', {
+    extraHelp: 'yes'
+  })).status, 400);
   assert.equal((await request('PATCH', '/api/push/preferences', {})).status, 400);
 
   assert.equal((await setPreferences(ctx, student, { time: '21:00' })).time, '21:00');
@@ -570,9 +610,42 @@ test('push preferences default off and enforce the 07:00-21:00 school-time windo
     homework: true,
     overdue: true,
     study: false,
+    extraHelp: true,
     time: '07:00',
     timezone: 'America/New_York'
   });
+});
+
+test('extra-help push preference defaults off and is limited to student and teacher roles', async (t) => {
+  const ctx = await startApp(t);
+  const student = await register(ctx, { username: 'student.extra.prefs' });
+  const teacher = await register(ctx, {
+    username: 'teacher.extra.prefs', role: 'teacher'
+  });
+  const parent = await register(ctx, {
+    username: 'parent.extra.prefs', role: 'parent'
+  });
+
+  assert.equal((await client(ctx, student)('GET', '/api/push/preferences')).json.item.extraHelp, false);
+  assert.equal((await client(ctx, teacher)('GET', '/api/push/preferences')).json.item.extraHelp, false);
+  assert.equal((await client(ctx, parent)('GET', '/api/push/preferences')).json.item.extraHelp, false);
+
+  for (const session of [student, teacher]) {
+    const updated = await setPreferences(ctx, session, { extraHelp: true });
+    assert.equal(updated.extraHelp, true);
+    const reloaded = await client(ctx, session)('GET', '/api/push/preferences');
+    assert.equal(reloaded.json.item.extraHelp, true);
+  }
+
+  // Parents do not use extra help. Refuse opting in but still allow clearing a
+  // stale flag left behind by a role change.
+  const parentRequest = client(ctx, parent);
+  const refused = await parentRequest('PATCH', '/api/push/preferences', { extraHelp: true });
+  assert.equal(refused.status, 400);
+  assert.match(refused.json.error, /student|teacher/i);
+  const cleared = await parentRequest('PATCH', '/api/push/preferences', { extraHelp: false });
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.json.item.extraHelp, false);
 });
 
 // ----------------------------------------------------------- subscriptions
@@ -1389,6 +1462,329 @@ test('default-off permissions and a disabled channel block even a live device', 
   assert.equal(ctx.app.store.list('pushDeliveries').length, 0);
 });
 
+test('extra-help delivery is independent of the daily digest time and stays generic', async (t) => {
+  const ctx = await startApp(t);
+  const student = await register(ctx, {
+    username: 'student.extra.worker', displayName: 'Private Student Name'
+  });
+  await setExtraHelpPreferences(ctx, student);
+  await enroll(ctx, student, APPLE);
+  await enroll(ctx, student, FCM);
+  const notice = extraNotice(AT_1530);
+
+  const worker = startWorker(t, ctx, {
+    at: AT_1530,
+    extraHelpNotifications: async () => [notice]
+  });
+  const summary = await worker.stop.runOnce();
+  assert.equal(summary.configured, true);
+  assert.equal(worker.calls.length, 2, 'one extra-help alert per eligible device');
+
+  for (const call of worker.calls) {
+    const payload = payloadOf(call);
+    assert.equal(payload.title, 'Extra help update');
+    assert.equal(payload.body, 'Open StuddyBuddy for details.');
+    assert.equal(payload.kind, 'extra-help');
+    assert.equal(payload.url, '/');
+    const serialized = JSON.stringify(payload);
+    for (const secret of [
+      'Private Student Name', 'Private Biology extra help', 'Room 204',
+      'Private Teacher', 'session-private-1', 'class-bio'
+    ]) {
+      assert.ok(!serialized.includes(secret), `payload leaked ${secret}`);
+    }
+  }
+
+  // The extra-help path is separate from the digest window: preference.time is
+  // 19:00 but this tick is 15:30. Repeated ticks and a fresh worker process are
+  // deduped per device + notice by the durable claim.
+  await worker.stop.runOnce();
+  assert.equal(worker.calls.length, 2);
+  const restarted = startWorker(t, ctx, {
+    at: AT_1530,
+    extraHelpNotifications: async () => [notice]
+  });
+  await restarted.stop.runOnce();
+  assert.equal(restarted.calls.length, 0);
+
+  const deliveries = ctx.app.store.list('pushDeliveries');
+  assert.equal(deliveries.length, 2);
+  assert.ok(deliveries.every((entry) => entry.channel === 'extra-help'));
+  assert.ok(deliveries.every((entry) => entry.status === 'sent'));
+  assert.ok(deliveries.every((entry) => !('endpoint' in entry)));
+  assert.ok(deliveries.every((entry) => !JSON.stringify(entry).includes('session-private-1')));
+});
+
+test('extra-help sends only inside the daytime window and never after notice expiry', async (t) => {
+  const cases = [
+    { name: 'before window', at: AT_0659, noticeAt: AT_0659, expected: 0 },
+    { name: 'after window', at: AT_2101, noticeAt: AT_2101, expected: 0 },
+    {
+      name: 'expired before tick',
+      at: AT_1530,
+      noticeAt: AT_1530,
+      overrides: { expiresAt: new Date(AT_1530.getTime() - 60_000).toISOString() },
+      expected: 0
+    },
+    { name: 'inside window', at: AT_1530, noticeAt: AT_1530, expected: 1 },
+    { name: 'window edge', at: AT_2100, noticeAt: AT_2100, expected: 1 }
+  ];
+
+  for (const [index, entry] of cases.entries()) {
+    const ctx = await startApp(t);
+    const student = await register(ctx, { username: `student.extra.window${index}` });
+    await setExtraHelpPreferences(ctx, student);
+    await enroll(ctx, student);
+    const notice = extraNotice(entry.noticeAt, {
+      id: `notice-window-${index}`,
+      ...entry.overrides
+    });
+    const worker = startWorker(t, ctx, {
+      at: entry.at,
+      extraHelpNotifications: async () => [notice]
+    });
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, entry.expected, entry.name);
+    if (entry.expected === 0) {
+      assert.equal(ctx.app.store.list('pushDeliveries').length, 0, entry.name);
+    }
+  }
+});
+
+test('extra-help opt-out and unconfigured push block delivery without touching in-app notices', async (t) => {
+  const ctx = await startApp(t);
+  const student = await register(ctx, { username: 'student.extra.optout' });
+  await enroll(ctx, student);
+  let notice = extraNotice(AT_1530);
+  let sourceCalls = 0;
+  const source = async () => {
+    sourceCalls += 1;
+    return [notice];
+  };
+
+  // No preference row means default off, even with a selectable source.
+  const untouched = startWorker(t, ctx, { at: AT_1530, extraHelpNotifications: source });
+  await untouched.stop.runOnce();
+  assert.equal(untouched.calls.length, 0);
+
+  await setExtraHelpPreferences(ctx, student, { extraHelp: false });
+  const optedOut = startWorker(t, ctx, { at: AT_1530, extraHelpNotifications: source });
+  await optedOut.stop.runOnce();
+  assert.equal(optedOut.calls.length, 0);
+
+  await setExtraHelpPreferences(ctx, student, { extraHelp: true });
+  const optedIn = startWorker(t, ctx, { at: AT_1530, extraHelpNotifications: source });
+  await optedIn.stop.runOnce();
+  assert.equal(optedIn.calls.length, 1);
+  assert.equal(sourceCalls, 2, 'ineligible preferences are skipped before sourcing');
+
+  await setExtraHelpPreferences(ctx, student, { enabled: false });
+  notice = extraNotice(AT_1530, { id: 'notice-after-global-off' });
+  const globallyOff = startWorker(t, ctx, { at: AT_1530, extraHelpNotifications: source });
+  await globallyOff.stop.runOnce();
+  assert.equal(globallyOff.calls.length, 0);
+  assert.equal(ctx.app.store.list('pushSubscriptions').length, 1);
+});
+
+test('extra-help revalidates role, membership and active session before every send', async (t) => {
+  {
+    const ctx = await startApp(t);
+    const parent = await register(ctx, { username: 'parent.extra.worker', role: 'parent' });
+    await enroll(ctx, parent);
+    ctx.app.store.put('pushPreferences', {
+      id: parent.user.id,
+      userId: parent.user.id,
+      enabled: true,
+      homework: false,
+      overdue: false,
+      study: false,
+      extraHelp: true,
+      time: '19:00',
+      timezone: 'America/New_York',
+      updatedAt: new Date().toISOString()
+    });
+    const worker = startWorker(t, ctx, {
+      at: AT_1530,
+      extraHelpNotifications: async () => [extraNotice(AT_1530)]
+    });
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 0, 'parent role is never opted in by the API or worker');
+  }
+
+  {
+    const ctx = await startApp(t);
+    const student = await register(ctx, { username: 'student.extra.logout' });
+    await setExtraHelpPreferences(ctx, student);
+    await enroll(ctx, student);
+    assert.equal((await client(ctx, student)('POST', '/api/auth/logout')).status, 200);
+    const worker = startWorker(t, ctx, {
+      at: AT_1530,
+      extraHelpNotifications: async () => [extraNotice(AT_1530)]
+    });
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 0, 'logout revokes the enrolling session');
+  }
+
+  {
+    const ctx = await startApp(t);
+    const student = await register(ctx, { username: 'student.extra.membership' });
+    const teacher = await register(ctx, { username: 'teacher.extra.owner', role: 'teacher' });
+    const classId = seedClass(ctx, { teacherId: teacher.user.id });
+    joinClass(ctx, classId, student.user.id, 'approved');
+    await setExtraHelpPreferences(ctx, student);
+    await enroll(ctx, student);
+
+    let noticeNumber = 1;
+    const source = async (store, user) => {
+      const membership = store.get('memberships', `${classId}:${user.id}`);
+      if (membership?.status !== 'approved') return [];
+      return [extraNotice(AT_1530, { id: `membership-notice-${noticeNumber}` })];
+    };
+    const worker = startWorker(t, ctx, { at: AT_1530, extraHelpNotifications: source });
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 1);
+
+    ctx.app.store.delete('memberships', `${classId}:${student.user.id}`);
+    noticeNumber = 2;
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 1, 'revoked membership yields no new extra-help alert');
+
+    const stored = ctx.app.store.get('users', student.user.id);
+    ctx.app.store.put('users', { ...stored, role: 'parent' });
+    noticeNumber = 3;
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 1, 'a role change to parent stops extra-help delivery');
+  }
+});
+
+test('extra-help rechecks the source and preferences immediately before each send', async (t) => {
+  {
+    const ctx = await startApp(t);
+    const student = await register(ctx, { username: 'student.extra.recheck1' });
+    await setExtraHelpPreferences(ctx, student);
+    await enroll(ctx, student);
+    let calls = 0;
+    const source = async () => {
+      calls += 1;
+      return calls === 1 ? [extraNotice(AT_1530)] : [];
+    };
+    const worker = startWorker(t, ctx, { at: AT_1530, extraHelpNotifications: source });
+    await worker.stop.runOnce();
+    assert.ok(calls >= 2, 'the source is consulted again before the network send');
+    assert.equal(worker.calls.length, 0, 'a notice that disappeared is not sent');
+    assert.equal(ctx.app.store.list('pushDeliveries').length, 0);
+  }
+
+  {
+    const ctx = await startApp(t);
+    const student = await register(ctx, { username: 'student.extra.recheck2' });
+    await setExtraHelpPreferences(ctx, student);
+    await enroll(ctx, student);
+    const source = async (store, user) => {
+      const current = store.get('pushPreferences', user.id);
+      store.put('pushPreferences', { ...current, extraHelp: false });
+      return [extraNotice(AT_1530)];
+    };
+    const worker = startWorker(t, ctx, { at: AT_1530, extraHelpNotifications: source });
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 0, 'opting out during the tick stops the send');
+    assert.equal(ctx.app.store.list('pushDeliveries').length, 0);
+  }
+});
+
+test('extra-help rescheduling produces a new version claim without resending the old notice', async (t) => {
+  const ctx = await startApp(t);
+  const student = await register(ctx, { username: 'student.extra.version' });
+  await setExtraHelpPreferences(ctx, student);
+  await enroll(ctx, student);
+
+  let version = 1;
+  const source = async () => [extraNotice(AT_1530, {
+    id: `reminder:session-private-1:v${version}`,
+    kind: 'reminder',
+    expiresAt: new Date(AT_1530.getTime() + 30 * 60_000).toISOString()
+  })];
+  const worker = startWorker(t, ctx, { at: AT_1530, extraHelpNotifications: source });
+  await worker.stop.runOnce();
+  assert.equal(worker.calls.length, 1);
+  const firstTag = payloadOf(worker.calls[0]).tag;
+
+  await worker.stop.runOnce();
+  assert.equal(worker.calls.length, 1, 'the same reminder version is deduped');
+
+  version = 2;
+  await worker.stop.runOnce();
+  assert.equal(worker.calls.length, 2, 'the rescheduled version is a distinct notice');
+  assert.notEqual(payloadOf(worker.calls[1]).tag, firstTag);
+  assert.equal(ctx.app.store.list('pushDeliveries').length, 2);
+});
+
+test('extra-help send work is bounded and ambiguous or rejected sends are not retried', async (t) => {
+  {
+    const ctx = await startApp(t);
+    const student = await register(ctx, { username: 'student.extra.bound' });
+    await setExtraHelpPreferences(ctx, student);
+    await enroll(ctx, student);
+    const notices = [1, 2, 3].map((number) => extraNotice(AT_1530, {
+      id: `bounded-notice-${number}`
+    }));
+    const worker = startWorker(t, ctx, {
+      at: AT_1530,
+      maxExtraHelpSendsPerTick: 1,
+      extraHelpNotifications: async () => notices
+    });
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 1);
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 2, 'the remaining notice waits for a later tick');
+  }
+
+  {
+    const ctx = await startApp(t);
+    const student = await register(ctx, { username: 'student.extra.ambiguous' });
+    await setExtraHelpPreferences(ctx, student);
+    await enroll(ctx, student);
+    let calls = 0;
+    const worker = startWorker(t, ctx, {
+      at: AT_1530,
+      sendTimeoutMs: 25,
+      extraHelpNotifications: async () => [extraNotice(AT_1530)],
+      transport: async () => {
+        calls += 1;
+        return new Promise(() => {});
+      }
+    });
+    const started = Date.now();
+    await worker.stop.runOnce();
+    assert.ok(Date.now() - started < 1000);
+    assert.equal(calls, 1);
+    const claim = ctx.app.store.list('pushDeliveries')[0];
+    assert.equal(claim.status, 'failed-ambiguous');
+    await worker.stop.runOnce();
+    assert.equal(calls, 1, 'ambiguous extra-help sends are never retried');
+    assert.equal(ctx.app.store.list('pushSubscriptions').length, 1);
+  }
+
+  {
+    const ctx = await startApp(t);
+    const student = await register(ctx, { username: 'student.extra.gone' });
+    await setExtraHelpPreferences(ctx, student);
+    await enroll(ctx, student);
+    const worker = startWorker(t, ctx, {
+      at: AT_1530,
+      extraHelpNotifications: async () => [extraNotice(AT_1530)],
+      transport: async () => {
+        throw Object.assign(new Error('synthetic unsubscribed'), { statusCode: 410 });
+      }
+    });
+    await worker.stop.runOnce();
+    assert.equal(worker.calls.length, 0);
+    assert.equal(ctx.app.store.list('pushSubscriptions').length, 0);
+    assert.equal(ctx.app.store.list('pushDeliveries').length, 0);
+    await worker.stop.runOnce();
+  }
+});
+
 test('the digest window follows America/New_York across a DST change', async (t) => {
   const ctx = await startApp(t);
   const student = await register(ctx, { username: 'student.dst' });
@@ -1597,6 +1993,129 @@ test('stored endpoints are revalidated before every send and tampered rows never
   assert.equal(calls, 0);
   assert.equal(ctx.app.store.list('pushSubscriptions').length, 0);
   assert.ok(!JSON.stringify(worker.logs).includes('127.0.0.1'));
+});
+
+test('stop and drain cover an in-flight extra-help send on the same worker', async (t) => {
+  const ctx = await startApp(t);
+  const student = await register(ctx, { username: 'student.extra.drain' });
+  await setExtraHelpPreferences(ctx, student);
+  await enroll(ctx, student);
+
+  let release;
+  let calls = 0;
+  const worker = startWorker(t, ctx, {
+    at: AT_1530,
+    sendTimeoutMs: 5000,
+    stopTimeoutMs: 2000,
+    extraHelpNotifications: async () => [extraNotice(AT_1530)],
+    transport: async () => {
+      calls += 1;
+      return new Promise((resolve) => { release = () => resolve({ statusCode: 201 }); });
+    }
+  });
+
+  const tick = worker.stop.runOnce();
+  for (let attempt = 0; attempt < 100 && calls === 0; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(calls, 1, 'extra-help send is in flight before stop');
+
+  let drained = false;
+  const stopping = worker.stop();
+  stopping.then(() => { drained = true; });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(drained, false, 'stop waits for the extra-help send');
+  assert.equal(worker.stop.status().extraHelp.sent, 0);
+
+  release();
+  const summary = await tick;
+  await stopping;
+  assert.equal(summary.extraHelp.sent, 1);
+  assert.equal(summary.sent, 1);
+  assert.equal(worker.stop.status().extraHelp.sent, 1);
+});
+
+test('real extra-help domain export is consumed when the module is present', async (t) => {
+  const moduleUrl = new URL('./extra-help.mjs', import.meta.url);
+  if (!existsSync(moduleUrl)) {
+    t.skip('server/extra-help.mjs is not present in this checkout yet');
+    return;
+  }
+  const domain = await import(moduleUrl.href);
+  assert.equal(typeof domain.extraHelpNotifications, 'function');
+  assert.equal(typeof domain.publish, 'function', 'the domain publish helper is available for a real notice');
+
+  const ctx = await startApp(t);
+  const student = await register(ctx, { username: 'student.extra.domain' });
+  const teacher = await register(ctx, {
+    username: 'teacher.extra.domain', role: 'teacher'
+  });
+  for (const session of [student, teacher]) {
+    const stored = ctx.app.store.get('users', session.user.id);
+    ctx.app.store.put('users', { ...stored, verified: true });
+  }
+  const classId = seedClass(ctx, {
+    teacherId: teacher.user.id,
+    title: 'Private Biology Section',
+    campus: 'rdhs'
+  });
+  joinClass(ctx, classId, student.user.id, 'approved');
+  ctx.app.store.put('extraHelpFollows', {
+    id: `${classId}:${student.user.id}`,
+    classId,
+    userId: student.user.id,
+    following: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  });
+
+  const classroom = ctx.app.store.get('classes', classId);
+  const teacherRecord = ctx.app.store.get('users', teacher.user.id);
+  const published = domain.publish(ctx.app.store, teacherRecord, classroom, {
+    title: 'Private Chemistry Review',
+    date: TOMORROW,
+    startTime: '15:30',
+    endTime: '16:30',
+    location: 'Room 204',
+    note: 'Bring the private review packet.'
+  });
+  assert.ok(published?.item?.id);
+
+  const at = new Date(Date.now() + 2000);
+  const studentRecord = ctx.app.store.get('users', student.user.id);
+  const notices = await domain.extraHelpNotifications(ctx.app.store, studentRecord, at);
+  assert.ok(Array.isArray(notices));
+  const notice = notices.find((entry) => entry.sessionId === published.item.id);
+  assert.ok(notice, 'the real domain adapter returns the published notice to a follower');
+  assert.equal(notice.kind, 'published');
+  assert.match(notice.text, /Private Chemistry Review|Private Biology Section|Room 204/);
+
+  await setExtraHelpPreferences(ctx, student);
+  await enroll(ctx, student);
+  const localHour = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23'
+  }).format(at));
+  const worker = startWorker(t, ctx, { at });
+  await worker.stop.runOnce();
+
+  if (localHour < 7 || localHour > 21) {
+    assert.equal(worker.calls.length, 0, 'outside the daytime window the real source is not sent');
+    return;
+  }
+  assert.equal(worker.calls.length, 1, 'the real domain notice becomes one generic device alert');
+  const payload = payloadOf(worker.calls[0]);
+  assert.equal(payload.title, 'Extra help update');
+  assert.equal(payload.body, 'Open StuddyBuddy for details.');
+  const serialized = JSON.stringify(payload);
+  for (const secret of [
+    'Private Chemistry Review', 'Private Biology Section', 'Room 204',
+    'Private Student Name', 'student.extra.domain'
+  ]) {
+    assert.ok(!serialized.includes(secret), `payload leaked ${secret}`);
+  }
+  assert.ok(!('sessionId' in payload));
+  assert.ok(!('classId' in payload));
+  assert.ok(!('text' in payload));
 });
 
 test('private endpoint and key material never appears in logs', async (t) => {

@@ -2,15 +2,19 @@
  * Social domain: peer connections, student messaging, blocks, reports and the
  * opt-in class practice leaderboard.
  *
- * Safety rules implemented here (see COMMUNITY-API.md):
- * - No student directory. A connection starts only by exact username invitation.
- * - Both people must be verified students with a current approved shared class.
+ * Safety rules implemented here (see social-api.md):
+ * - No student directory. A connection starts only by exact username lookup
+ *   or invitation.
+ * - Both people must be verified, currently approved students at the same
+ *   campus. They may be in different classes; class content stays separately
+ *   gated by class membership.
  * - Messaging requires an accepted connection and is student-to-student only.
  * - A block by either person stops both directions, challenges and invitations
  *   immediately, and removes the connection so unblocking does not reopen chat.
- * - Reports snapshot only the reported item; staff see that evidence and never
- *   a blanket inbox. Teachers are limited to reports tied to their own class,
- *   and reporter identity is not part of staff-facing report metadata.
+ * - Reports snapshot only the reported item. A message report with no shared
+ *   class has no class scope, so only verified admins can review it. Teachers
+ *   are limited to reports tied to their own class, and reporter identity is
+ *   not part of staff-facing report metadata.
  * - Leaderboards are class-only, opt-in, built from server-written practice
  *   events and bounded to fixed activity credit per eligible set/day. No
  *   client XP, no accuracy ranking and no school grade ranking.
@@ -31,8 +35,49 @@ const LEADERBOARD_MAX_ROWS = 100;
 // and at most this many set-days count in a period. Replays never add points.
 const LEADERBOARD_POINTS_PER_SET_DAY = 10;
 const LEADERBOARD_MAX_COUNTED_SET_DAYS = 10;
+const USERNAME_MAX = 24;
+// Friend lookup is exact-match only. Per-account buckets stop someone from
+// walking a list of usernames or spamming invitations even when every miss is
+// deliberately neutral.
+const LOOKUP_LIMIT = 20;
+const LOOKUP_WINDOW_MS = 60 * 1000;
+const INVITE_LIMIT = 8;
+const INVITE_WINDOW_MS = 10 * 60 * 1000;
 
 // ------------------------------------------------------------------ helpers
+
+const socialWindows = new WeakMap();
+
+function socialBuckets(store) {
+  let buckets = socialWindows.get(store);
+  if (!buckets) {
+    buckets = new Map();
+    socialWindows.set(store, buckets);
+  }
+  const stamp = Date.now();
+  if (buckets.size > 1000) {
+    for (const [key, bucket] of buckets) {
+      if (bucket.resetAt <= stamp) buckets.delete(key);
+    }
+  }
+  return buckets;
+}
+
+function consumeSocialLimit(store, res, key, max, windowMs, message) {
+  const buckets = socialBuckets(store);
+  const stamp = Date.now();
+  let bucket = buckets.get(key);
+  if (!bucket || bucket.resetAt <= stamp) {
+    bucket = { count: 0, resetAt: stamp + windowMs };
+    buckets.set(key, bucket);
+  }
+  if (bucket.count >= max) {
+    const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - stamp) / 1000));
+    if (res && !res.headersSent) res.setHeader('Retry-After', String(retryAfter));
+    throw fail(429, message);
+  }
+  bucket.count += 1;
+}
 
 function connectionId(a, b) {
   return [a, b].sort().join(':');
@@ -96,6 +141,8 @@ function approvedClassIds(store, user) {
 }
 
 function sharedApprovedClass(store, a, b) {
+  // Still used for report class attribution and the legacy "classmate" block
+  // permission. Friend eligibility itself is sameCampusEligibleStudents.
   if (!a || !b || a.id === b.id) return null;
   if (a.role !== 'student' || b.role !== 'student') return null;
   if (!isApprovedStudent(store, a) || !isApprovedStudent(store, b)) return null;
@@ -110,9 +157,25 @@ function sharedApprovedClass(store, a, b) {
   return null;
 }
 
+/**
+ * Friend eligibility is intentionally broader than classroom access: two
+ * verified, currently approved students at the same campus may connect even
+ * when they are in different classes. Each must still have a live approved
+ * membership in a non-archived class on their own campus; a signup, campus
+ * value, pending/removed membership or unverified account is never enough.
+ * Classroom content remains gated separately by class membership.
+ */
+function sameCampusEligibleStudents(store, a, b) {
+  if (!a || !b || a.id === b.id) return false;
+  if (a.role !== 'student' || b.role !== 'student') return false;
+  if (!a.campus || a.campus !== b.campus) return false;
+  if (!isApprovedStudent(store, a) || !isApprovedStudent(store, b)) return false;
+  return true;
+}
+
 function requireEligibleStudent(store, user) {
   if (!user || user.role !== 'student' || !user.verified || !isApprovedStudent(store, user)) {
-    throw fail(403, 'Peer connections and messages are for approved students with a current class.');
+    throw fail(403, 'Friend connections and messages are for verified, approved students with a current class at the same school.');
   }
 }
 
@@ -211,6 +274,24 @@ function unreadCount(store, userId, peerId) {
     .length;
 }
 
+/**
+ * Conversation order must not depend on random UUIDs when two messages are
+ * written in the same millisecond. Keep each pair's createdAt strictly
+ * increasing; this is message ordering, not presence or activity tracking.
+ */
+function nextMessageTimestamp(store, a, b) {
+  const stamp = Date.now();
+  let latest = 0;
+  for (const message of store.list('messages')) {
+    const pair = (message.fromId === a && message.toId === b)
+      || (message.fromId === b && message.toId === a);
+    if (!pair) continue;
+    const parsed = Date.parse(message.createdAt);
+    if (Number.isFinite(parsed) && parsed > latest) latest = parsed;
+  }
+  return new Date(Math.max(stamp, latest + 1)).toISOString();
+}
+
 function dueReportDuplicate(store, reporterId, sourceId) {
   return store.list('reports').some((report) => report.reporterId === reporterId
     && report.sourceId === sourceId && report.status === 'open');
@@ -254,28 +335,28 @@ function textField(record, keys, max = 2000) {
 // --------------------------------------------------------------- connections
 
 /**
- * Whether two people may message or challenge each other.
+ * Whether two people may message, share student work or challenge each other.
  * Requires an accepted connection, no block in either direction, and both
- * people to be currently approved students **in a current shared class**.
- * Being approved in two unrelated classes is not enough. A challenge module
- * can import this; it is also the share-revocation gate for study.
+ * people to be verified, currently approved students at the same campus.
+ * They may be in different classes; classroom access is checked separately.
+ * A challenge module can import this; it is also the share-revocation gate for
+ * study.
  */
 export function arePeers(store, a, b) {
   const leftId = typeof a === 'string' ? a : a?.id;
   const rightId = typeof b === 'string' ? b : b?.id;
   if (!leftId || !rightId || leftId === rightId) return false;
-  // Always read current records: a teacher/admin approval or a removed
-  // membership takes effect immediately even if a caller holds a stale object.
+  // Always read current records: a teacher/admin approval, a removed
+  // membership or a campus change takes effect immediately even if a caller
+  // holds a stale object.
   const left = store.get('users', leftId);
   const right = store.get('users', rightId);
   if (!left || !right) return false;
-  if (!isApprovedStudent(store, left) || !isApprovedStudent(store, right)) return false;
+  if (!sameCampusEligibleStudents(store, left, right)) return false;
   if (blockBetween(store, left.id, right.id)) return false;
   const connection = getConnection(store, left.id, right.id);
   if (!connection || connection.status !== 'accepted') return false;
-  // Docs promise a *current shared approved class*. Two separate approved
-  // memberships in different classes must not create peer access.
-  return sharedApprovedClass(store, left, right) !== null;
+  return true;
 }
 
 function acceptedPeerRows(store, user) {
@@ -306,6 +387,10 @@ function requestRows(store, user) {
     const peerId = incoming ? connection.fromId : connection.toId;
     const peer = store.get('users', peerId);
     if (!peer || blockBetween(store, user.id, peer.id)) continue;
+    // A pending request is only useful while both people remain eligible.
+    // Revoked membership, unverification, role change or a campus move hides
+    // it immediately without revealing why.
+    if (!sameCampusEligibleStudents(store, user, peer)) continue;
     rows.push({
       id: connection.id,
       status: connection.status,
@@ -328,17 +413,61 @@ function registerPeerRoutes(router) {
     return { items: requestRows(store, user) };
   });
 
-  router.post('/api/peers/invites', ({ store, user, body }) => {
+  /**
+   * Exact-username friend lookup. Returns one eligible same-campus student and
+   * the viewer's existing relationship, or `{item:null}`. There is no prefix,
+   * display-name or bulk listing mode and the response never carries class,
+   * schedule, room, campus, presence or location data.
+   */
+  router.get('/api/peers/lookup', ({ store, user, query, res }) => {
     requireEligibleStudent(store, user);
-    const username = str(body.username, 24).toLowerCase();
+    if (query.username === undefined) throw fail(400, 'Enter the exact username to look up.');
+    const username = str(query.username, USERNAME_MAX).toLowerCase();
+    consumeSocialLimit(store, res, `lookup:${user.id}`, LOOKUP_LIMIT, LOOKUP_WINDOW_MS,
+      'Too many friend searches. Wait a minute and try again.');
+
+    const target = findUserByUsername(store, username);
+    if (!target || target.id === user.id) return { item: null };
+    if (!sameCampusEligibleStudents(store, user, target)) return { item: null };
+    if (blockBetween(store, user.id, target.id)) return { item: null };
+
+    const connection = getConnection(store, user.id, target.id);
+    let relationship = 'none';
+    let requestId = null;
+    if (connection?.status === 'accepted') {
+      relationship = 'accepted';
+    } else if (connection?.status === 'pending') {
+      relationship = connection.fromId === user.id ? 'outgoing' : 'incoming';
+      requestId = connection.id;
+    } else if (connection?.status === 'declined' && connection.fromId === user.id) {
+      // Only the person who sent the declined request is told about it. The
+      // recipient sees a neutral not-connected state and may invite later.
+      relationship = 'declined';
+    }
+
+    return {
+      item: {
+        id: target.id,
+        displayName: target.displayName,
+        relationship,
+        requestId
+      }
+    };
+  });
+
+  router.post('/api/peers/invites', ({ store, user, body, res }) => {
+    requireEligibleStudent(store, user);
+    const username = str(body.username, USERNAME_MAX).toLowerCase();
     if (username === user.username) throw fail(400, 'You cannot invite yourself.');
+    consumeSocialLimit(store, res, `invite:${user.id}`, INVITE_LIMIT, INVITE_WINDOW_MS,
+      'Too many friend requests. Wait a while and try again.');
     const target = findUserByUsername(store, username);
     const neutral = fail(404, 'No eligible student found. Check the exact username.');
 
     // A neutral response means blocked people cannot confirm a block or discover
     // whether an account exists. Only exact usernames are accepted as input.
     if (!target || target.id === user.id) throw neutral;
-    if (!sharedApprovedClass(store, user, target)) throw neutral;
+    if (!sameCampusEligibleStudents(store, user, target)) throw neutral;
     if (blockBetween(store, user.id, target.id)) throw neutral;
 
     const existing = getConnection(store, user.id, target.id);
@@ -379,11 +508,11 @@ function registerPeerRoutes(router) {
     requireEligibleStudent(store, user);
     const connection = store.get('connections', params.id);
     if (!connection || connection.toId !== user.id || connection.status !== 'pending') {
-      throw fail(404, 'That peer invitation is no longer available.');
+      throw fail(404, 'That friend request is no longer available.');
     }
     const inviter = store.get('users', connection.fromId);
-    if (!inviter || !sharedApprovedClass(store, user, inviter) || blockBetween(store, user.id, inviter.id)) {
-      throw fail(403, 'That invitation cannot be accepted. You need a current class in common.');
+    if (!inviter || !sameCampusEligibleStudents(store, user, inviter) || blockBetween(store, user.id, inviter.id)) {
+      throw fail(403, 'That friend request cannot be accepted. You both need verified, approved accounts at the same school.');
     }
     const updated = { ...connection, status: 'accepted', respondedAt: now() };
     store.put('connections', updated);
@@ -394,11 +523,24 @@ function registerPeerRoutes(router) {
     requireEligibleStudent(store, user);
     const connection = store.get('connections', params.id);
     if (!connection || connection.toId !== user.id || connection.status !== 'pending') {
-      throw fail(404, 'That peer invitation is no longer available.');
+      throw fail(404, 'That friend request is no longer available.');
     }
     const updated = { ...connection, status: 'declined', respondedAt: now() };
     store.put('connections', updated);
     return { item: { id: updated.id, status: updated.status } };
+  });
+
+  // Cancel only your own outgoing pending request. Cleanup stays available to a
+  // verified student even if their class membership just changed, mirroring
+  // disconnect/block safety behavior.
+  router.delete('/api/peers/requests/:id', ({ store, user, params }) => {
+    requireStudentAccount(user);
+    const connection = store.get('connections', params.id);
+    if (!connection || connection.fromId !== user.id || connection.status !== 'pending') {
+      throw fail(404, 'That pending friend request was not found.');
+    }
+    store.delete('connections', connection.id);
+    return { item: { id: connection.id, cancelled: true } };
   });
 
   router.delete('/api/peers/connections/:peerId', ({ store, user, params }) => {
@@ -448,7 +590,8 @@ function registerPeerRoutes(router) {
       || (message.fromId === peer.id && message.toId === user.id)
     ));
     // A student can block a classmate even before they connect or message, but
-    // not an arbitrary account id with no relationship to them.
+    // not an arbitrary account id with no relationship to them. A same-campus
+    // friend already has a connection; pending requests are connections too.
     if (!connection && !messaged && !sharedApprovedClass(store, user, peer)) throw missing;
 
     const block = { id: blockId(user.id, peer.id), fromId: user.id, toId: peer.id, createdAt: now() };
@@ -545,7 +688,7 @@ function registerMessageRoutes(router) {
       fromId: user.id,
       toId: peer.id,
       body: text,
-      createdAt: now(),
+      createdAt: nextMessageTimestamp(store, user.id, peer.id),
       readAt: null
     };
     store.put('messages', message);

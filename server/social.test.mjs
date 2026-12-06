@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import { createApp } from './core.mjs';
 import { arePeers, registerSocial } from './social.mjs';
+import { registerStudy } from './study.mjs';
 
 const tempDirs = [];
 function tempDb() {
@@ -148,6 +149,32 @@ async function makeClassmates(ctx, options = {}) {
   return { teacher, a, b, classId };
 }
 
+/**
+ * Two verified approved students at the same campus whose only classes differ.
+ * New friend policy allows this; the old shared-class rule did not.
+ */
+async function makeDifferentClassFriends(ctx, options = {}) {
+  const teacherA = await makeUser(ctx, { label: 'teacher', displayName: 'Ms. Rivera', role: 'teacher' });
+  const teacherB = await makeUser(ctx, { label: 'teacher', displayName: 'Mr. Shah', role: 'teacher' });
+  const a = await makeUser(ctx, { label: 'ana', displayName: options.aName ?? 'Ana Lee' });
+  const b = await makeUser(ctx, { label: 'riley', displayName: options.bName ?? 'Riley Chen' });
+  const classA = options.classA ?? 'class-bio-diff';
+  const classB = options.classB ?? 'class-chem-diff';
+  addClass(ctx, { id: classA, teacherId: teacherA.id, campus: options.campus ?? 'rdhs', title: 'Biology' });
+  addClass(ctx, { id: classB, teacherId: teacherB.id, campus: options.campus ?? 'rdhs', title: 'Chemistry' });
+  addMember(ctx, classA, a.id);
+  addMember(ctx, classB, b.id);
+  return { teacherA, teacherB, a, b, classA, classB };
+}
+
+async function acceptFriendRequest(ctx, from, to) {
+  const sent = await invite(ctx, from, to);
+  assert.equal(sent.status, 200, JSON.stringify(sent.json));
+  const accepted = await accept(ctx, to, sent.json.item.id);
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.json));
+  return { sent, accepted };
+}
+
 async function invite(ctx, from, to, username) {
   return call(ctx, from, '/api/peers/invites', {
     method: 'POST', body: { username: username ?? to.username }
@@ -156,6 +183,11 @@ async function invite(ctx, from, to, username) {
 
 async function accept(ctx, session, requestId) {
   return call(ctx, session, `/api/peers/requests/${requestId}/accept`, { method: 'POST', body: {} });
+}
+
+async function lookup(ctx, session, username) {
+  const query = username === undefined ? '' : `?username=${encodeURIComponent(username)}`;
+  return call(ctx, session, `/api/peers/lookup${query}`);
 }
 
 async function makePeers(ctx) {
@@ -173,7 +205,7 @@ function dtoKeys(value) {
 
 // --------------------------------------------------------------- connections
 
-test('peer invites use exact username, not a student directory, and require verified classmates', async (t) => {
+test('peer invites use exact username, not a student directory, and require verified same-campus students', async (t) => {
   const ctx = await startApp(t);
   const group = await makeClassmates(ctx);
   const outsider = await makeUser(ctx, { label: 'outsider', displayName: 'Noah Park' });
@@ -190,7 +222,7 @@ test('peer invites use exact username, not a student directory, and require veri
   assert.match(byDisplayName.json.error, /exact username/i);
 
   const noClass = await invite(ctx, group.a, outsider);
-  assert.equal(noClass.status, 404);
+  assert.equal(noClass.status, 404, 'pending membership is not current eligibility');
 
   const pendingTarget = await invite(ctx, group.a, unverified);
   assert.equal(pendingTarget.status, 404);
@@ -252,6 +284,396 @@ test('peer invites use exact username, not a student directory, and require veri
 
   const noSearch = await call(ctx, group.a, '/api/peers/search?q=riley');
   assert.equal(noSearch.status, 404, 'there is no public student search route');
+});
+
+test('exact-username friend lookup is authenticated, minimal and neutral for ineligible accounts', async (t) => {
+  const ctx = await startApp(t);
+  const pair = await makeDifferentClassFriends(ctx);
+  const teacher = pair.teacherA;
+
+  // A class's room and schedule must never leak through a friend result, and a
+  // student's private confirmed schedule is a separate record.
+  ctx.store.put('classes', {
+    ...ctx.store.get('classes', pair.classB),
+    room: 'Lab 204',
+    schedule: [{ day: 'Tuesday', start: '09:10', end: '10:00' }]
+  });
+  ctx.store.put('personalSchedules', {
+    id: pair.b.id,
+    status: 'saved',
+    slots: [{ period: 2, title: 'Chemistry', teacher: 'Mr. Shah', room: 'B-204' }],
+    lunch: 'unknown',
+    source: 'manual',
+    updatedAt: new Date().toISOString()
+  });
+
+  const otherCampusTeacher = await makeUser(ctx, {
+    label: 'rdms.teacher', displayName: 'Ms. Ortiz', role: 'teacher', campus: 'rdms'
+  });
+  const otherCampus = await makeUser(ctx, {
+    label: 'rdms.student', displayName: 'Wrong Campus', campus: 'rdms'
+  });
+  addClass(ctx, { id: 'class-rdms-1', teacherId: otherCampusTeacher.id, campus: 'rdms', title: 'Middle School Science' });
+  addMember(ctx, 'class-rdms-1', otherCampus.id);
+
+  const unverified = await makeUser(ctx, { label: 'unverified', displayName: 'Unverified Student' });
+  addMember(ctx, pair.classA, unverified.id);
+  ctx.store.put('users', { ...ctx.store.get('users', unverified.id), verified: false });
+
+  const removed = await makeUser(ctx, { label: 'removed', displayName: 'Removed Student' });
+  addMember(ctx, pair.classA, removed.id, 'removed');
+
+  const pendingMember = await makeUser(ctx, { label: 'pending.member', displayName: 'Pending Member' });
+  addMember(ctx, pair.classA, pendingMember.id, 'pending');
+
+  const anonymous = await rawRequest(ctx.base, '/api/peers/lookup?username=x');
+  assert.equal(anonymous.status, 401);
+
+  const missing = await lookup(ctx, pair.a);
+  assert.equal(missing.status, 400);
+  assert.match(missing.json.error, /username/i, 'lookup requires a username, never a browse/list mode');
+
+  const teacherLookup = await lookup(ctx, teacher, pair.a.username);
+  assert.equal(teacherLookup.status, 403, 'adults cannot use the student friend lookup');
+
+  const partial = await lookup(ctx, pair.a, pair.b.username.slice(0, 4));
+  assert.equal(partial.status, 200);
+  assert.equal(partial.json.item, null, 'prefixes never enumerate students');
+  const byDisplayName = await lookup(ctx, pair.a, 'Riley Chen');
+  assert.equal(byDisplayName.status, 200);
+  assert.equal(byDisplayName.json.item, null, 'display names are not searchable');
+
+  for (const username of [unverified.username, removed.username, pendingMember.username, otherCampus.username]) {
+    const result = await lookup(ctx, pair.a, username);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.json, { item: null }, 'ineligible accounts get the same neutral result');
+  }
+
+  const found = await lookup(ctx, pair.a, pair.b.username.toUpperCase());
+  assert.equal(found.status, 200, found.text);
+  assert.deepEqual(dtoKeys(found.json.item), ['displayName', 'id', 'relationship', 'requestId']);
+  assert.equal(found.json.item.id, pair.b.id);
+  assert.equal(found.json.item.displayName, 'Riley Chen');
+  assert.equal(found.json.item.relationship, 'none');
+  assert.equal(found.json.item.requestId, null);
+  assert.equal(found.text.includes(pair.b.username), false, 'result omits the username');
+  assert.equal(found.text.includes('rdhs'), false, 'result omits campus');
+  assert.equal(found.text.includes('Lab 204'), false, 'result omits rooms');
+  assert.equal(found.text.includes('B-204'), false, 'result omits private schedule rooms');
+  assert.equal(found.text.includes('Mr. Shah'), false, 'result omits private schedule teachers');
+  assert.equal(found.text.includes('Tuesday'), false, 'result omits schedules');
+
+  const self = await lookup(ctx, pair.a, pair.a.username);
+  assert.equal(self.status, 200);
+  assert.equal(self.json.item, null);
+
+  // Relationship state is derived from the real connection table, not a
+  // separate presence or activity tracker.
+  const sent = await invite(ctx, pair.a, pair.b);
+  assert.equal(sent.status, 200, JSON.stringify(sent.json));
+  const outgoing = await lookup(ctx, pair.a, pair.b.username);
+  assert.equal(outgoing.json.item.relationship, 'outgoing');
+  assert.equal(outgoing.json.item.requestId, sent.json.item.id);
+  const incoming = await lookup(ctx, pair.b, pair.a.username);
+  assert.equal(incoming.json.item.relationship, 'incoming');
+  assert.equal(incoming.json.item.requestId, sent.json.item.id);
+
+  const declined = await call(ctx, pair.b, `/api/peers/requests/${sent.json.item.id}/decline`, {
+    method: 'POST', body: {}
+  });
+  assert.equal(declined.status, 200);
+  const afterDecline = await lookup(ctx, pair.a, pair.b.username);
+  assert.equal(afterDecline.json.item.relationship, 'declined',
+    'the sender sees their own declined request but the recipient is not told about it');
+  const recipientView = await lookup(ctx, pair.b, pair.a.username);
+  assert.equal(recipientView.json.item.relationship, 'none');
+
+  // A reverse request is still allowed and acceptance makes them friends.
+  const reverse = await invite(ctx, pair.b, pair.a);
+  assert.equal(reverse.status, 200);
+  const accepted = await accept(ctx, pair.a, reverse.json.item.id);
+  assert.equal(accepted.status, 200);
+  const friends = await lookup(ctx, pair.a, pair.b.username);
+  assert.equal(friends.json.item.relationship, 'accepted');
+
+  // Blocking is symmetric and the lookup stays neutral in both directions.
+  const blocked = await call(ctx, pair.a, '/api/blocks', {
+    method: 'POST', body: { peerId: pair.b.id }
+  });
+  assert.equal(blocked.status, 200, JSON.stringify(blocked.json));
+  const blockedLookup = await lookup(ctx, pair.a, pair.b.username);
+  const reverseBlockedLookup = await lookup(ctx, pair.b, pair.a.username);
+  assert.equal(blockedLookup.status, 200);
+  assert.deepEqual(blockedLookup.json, { item: null });
+  assert.deepEqual(reverseBlockedLookup.json, { item: null });
+});
+
+test('lookup and invitation attempts are rate limited per signed-in student', async (t) => {
+  const ctx = await startApp(t);
+  const pair = await makeDifferentClassFriends(ctx);
+  const other = await makeUser(ctx, { label: 'other', displayName: 'Other Student' });
+  addMember(ctx, pair.classA, other.id);
+
+  let last = null;
+  for (let index = 0; index < 20; index += 1) {
+    last = await lookup(ctx, pair.a, `missing.${index}`);
+    assert.equal(last.status, 200, 'attempts under the lookup limit stay neutral');
+    assert.deepEqual(last.json, { item: null });
+  }
+  const limitedLookup = await lookup(ctx, pair.a, pair.b.username);
+  assert.equal(limitedLookup.status, 429);
+  assert.match(limitedLookup.json.error, /too many/i);
+  assert.ok(Number(limitedLookup.headers['retry-after']) >= 1);
+
+  // Limits are per account: another student is unaffected.
+  const otherLookup = await lookup(ctx, pair.b, pair.a.username);
+  assert.equal(otherLookup.status, 200);
+  assert.equal(otherLookup.json.item.displayName, 'Ana Lee');
+
+  let inviteAttempt = null;
+  for (let index = 0; index < 8; index += 1) {
+    inviteAttempt = await invite(ctx, other, pair.b, `missing.${index}`);
+    assert.equal(inviteAttempt.status, 404, 'unknown usernames stay neutral until the request limit');
+  }
+  const limitedInvite = await invite(ctx, other, pair.b);
+  assert.equal(limitedInvite.status, 429);
+  assert.match(limitedInvite.json.error, /too many/i);
+  const bInvite = await invite(ctx, pair.b, pair.a);
+  assert.equal(bInvite.status, 200, 'another account can still send a friend request');
+});
+
+test('same-campus students in different classes can be friends, message, share and challenge until eligibility is revoked', async (t) => {
+  const ctx = await startApp(t, { register: [registerSocial, registerStudy] });
+  const pair = await makeDifferentClassFriends(ctx);
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), false);
+
+  const { sent } = await acceptFriendRequest(ctx, pair.a, pair.b);
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), true);
+  assert.equal(arePeers(ctx.store, pair.b.id, pair.a.id), true, 'friendship works both ways');
+
+  const first = await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Different class, same school.' }
+  });
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  const reply = await call(ctx, pair.b, `/api/messages/${pair.a.id}`, {
+    method: 'POST', body: { body: 'Got it.' }
+  });
+  assert.equal(reply.status, 200);
+  const thread = await call(ctx, pair.b, `/api/messages/${pair.a.id}`);
+  assert.deepEqual(thread.json.items.map((item) => item.body), [
+    'Different class, same school.', 'Got it.'
+  ]);
+
+  const aPeers = await call(ctx, pair.a, '/api/peers');
+  assert.deepEqual(aPeers.json.items.map((peer) => peer.displayName), ['Riley Chen']);
+  const bPeers = await call(ctx, pair.b, '/api/peers');
+  assert.deepEqual(bPeers.json.items.map((peer) => peer.displayName), ['Ana Lee']);
+
+  ctx.store.put('sets', {
+    id: 'set-cross-class',
+    ownerId: pair.a.id,
+    classId: null,
+    title: 'Cross-class notes',
+    subject: 'Biology',
+    sourceText: 'Cells.',
+    cards: [{ id: 'card-cross-1', prompt: 'Powerhouse?', answer: 'Mitochondria' }],
+    published: false,
+    version: 1,
+    createdAt: new Date().toISOString()
+  });
+  const share = await call(ctx, pair.a, '/api/sets/set-cross-class/shares', {
+    method: 'POST', body: { username: pair.b.username, permission: 'view' }
+  });
+  assert.equal(share.status, 200, JSON.stringify(share.json));
+  const sharedView = await call(ctx, pair.b, '/api/sets/set-cross-class');
+  assert.equal(sharedView.status, 200);
+  assert.equal(sharedView.json.item.access, 'shared');
+
+  const challenge = await call(ctx, pair.a, '/api/challenges', {
+    method: 'POST', body: { peerId: pair.b.id, setId: 'set-cross-class', questionCount: 1 }
+  });
+  assert.equal(challenge.status, 200, JSON.stringify(challenge.json));
+  const incoming = await call(ctx, pair.b, '/api/challenges');
+  assert.equal(incoming.json.items.length, 1);
+
+  // Losing the only approved membership immediately revokes messaging,
+  // sharing, challenges and lookup even though the connection row remains.
+  ctx.store.put('memberships', {
+    id: `${pair.classB}:${pair.b.id}`,
+    classId: pair.classB,
+    userId: pair.b.id,
+    status: 'removed'
+  });
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), false);
+  assert.deepEqual((await call(ctx, pair.a, '/api/peers')).json.items, []);
+  const afterRemovalMessage = await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Still there?' }
+  });
+  assert.equal(afterRemovalMessage.status, 403);
+  assert.equal((await lookup(ctx, pair.a, pair.b.username)).json.item, null);
+  assert.equal((await call(ctx, pair.b, '/api/sets/set-cross-class')).status, 403);
+  assert.deepEqual((await call(ctx, pair.a, '/api/challenges')).json.items, []);
+  assert.equal((await call(ctx, pair.b, `/api/challenges/${challenge.json.item.id}/accept`, {
+    method: 'POST', body: {}
+  })).status, 403);
+
+  // Approval restored reopens the existing friendship and its live grants.
+  addMember(ctx, pair.classB, pair.b.id);
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), true);
+  assert.equal((await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Back again.' }
+  })).status, 200);
+  assert.equal((await call(ctx, pair.b, '/api/sets/set-cross-class')).status, 200);
+  assert.equal((await call(ctx, pair.a, '/api/challenges')).json.items.length, 1);
+
+  // A campus change revokes without deleting the friendship. B keeps an
+  // approved class, just at the other campus.
+  const rdmsTeacher = await makeUser(ctx, { label: 'rdms.teacher', displayName: 'Ms. Ortiz', role: 'teacher', campus: 'rdms' });
+  addClass(ctx, { id: 'class-rdms-cross', teacherId: rdmsTeacher.id, campus: 'rdms', title: 'Middle School Science' });
+  addMember(ctx, 'class-rdms-cross', pair.b.id);
+  ctx.store.put('users', { ...ctx.store.get('users', pair.b.id), campus: 'rdms' });
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), false);
+  assert.deepEqual((await call(ctx, pair.a, '/api/peers')).json.items, []);
+  assert.equal((await lookup(ctx, pair.a, pair.b.username)).json.item, null);
+  assert.equal((await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Wrong campus.' }
+  })).status, 403);
+  assert.equal((await call(ctx, pair.b, '/api/sets/set-cross-class')).status, 403);
+  assert.deepEqual((await call(ctx, pair.a, '/api/challenges')).json.items, []);
+
+  // Reconnecting at the old campus would still require the connection row,
+  // which survived; eligibility alone does not create a friendship.
+  ctx.store.put('users', { ...ctx.store.get('users', pair.b.id), campus: 'rdhs' });
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), true);
+  assert.equal(sent.json.item.id, `${[pair.a.id, pair.b.id].sort().join(':')}`);
+});
+
+test('pending friend requests are projected only while both students stay eligible and can be cancelled', async (t) => {
+  const ctx = await startApp(t);
+  const pair = await makeDifferentClassFriends(ctx);
+  const sent = await invite(ctx, pair.a, pair.b);
+  assert.equal(sent.status, 200, JSON.stringify(sent.json));
+  const requestId = sent.json.item.id;
+
+  assert.deepEqual((await call(ctx, pair.a, '/api/peers/requests')).json.items.map((row) => row.direction), ['outgoing']);
+  assert.deepEqual((await call(ctx, pair.b, '/api/peers/requests')).json.items.map((row) => row.direction), ['incoming']);
+
+  const beforeAccept = await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Trying to message before acceptance.' }
+  });
+  assert.equal(beforeAccept.status, 403);
+  assert.match(beforeAccept.json.error, /accept/i, 'a cross-class pending request never grants chat');
+
+  const wrongCancel = await call(ctx, pair.b, `/api/peers/requests/${requestId}`, { method: 'DELETE' });
+  assert.equal(wrongCancel.status, 404, 'only the sender can cancel an outgoing request');
+
+  const noCsrf = await rawRequest(ctx.base, `/api/peers/requests/${requestId}`, {
+    method: 'DELETE', headers: { cookie: pair.a.cookie }
+  });
+  assert.equal(noCsrf.status, 403);
+  assert.match(noCsrf.json.error, /CSRF/i);
+
+  const cancelled = await call(ctx, pair.a, `/api/peers/requests/${requestId}`, { method: 'DELETE' });
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+  assert.deepEqual((await call(ctx, pair.a, '/api/peers/requests')).json.items, []);
+  assert.deepEqual((await call(ctx, pair.b, '/api/peers/requests')).json.items, []);
+  assert.equal((await accept(ctx, pair.b, requestId)).status, 404);
+  assert.equal((await call(ctx, pair.a, `/api/peers/requests/${requestId}`, { method: 'DELETE' })).status, 404);
+
+  // Cancelling is cleanup, not a decline: a fresh request is allowed.
+  const again = await invite(ctx, pair.a, pair.b);
+  assert.equal(again.status, 200, JSON.stringify(again.json));
+
+  // If the recipient loses approved membership, the outgoing row disappears
+  // from the sender's list and the recipient cannot browse pending requests.
+  ctx.store.put('memberships', {
+    id: `${pair.classB}:${pair.b.id}`,
+    classId: pair.classB,
+    userId: pair.b.id,
+    status: 'removed'
+  });
+  assert.deepEqual((await call(ctx, pair.a, '/api/peers/requests')).json.items, []);
+  assert.equal((await call(ctx, pair.b, '/api/peers/requests')).status, 403);
+  assert.equal((await lookup(ctx, pair.a, pair.b.username)).json.item, null);
+  const neutralInvite = await invite(ctx, pair.a, pair.b);
+  assert.equal(neutralInvite.status, 404);
+
+  // Restoring eligibility makes the untouched pending row visible again; it
+  // was never auto-accepted by the class change.
+  addMember(ctx, pair.classB, pair.b.id);
+  assert.deepEqual((await call(ctx, pair.a, '/api/peers/requests')).json.items.map((row) => row.direction), ['outgoing']);
+  assert.deepEqual((await call(ctx, pair.b, '/api/peers/requests')).json.items.map((row) => row.direction), ['incoming']);
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), false, 'pending never grants chat');
+  assert.equal((await accept(ctx, pair.b, again.json.item.id)).status, 200);
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), true);
+});
+
+test('unfriending ends chat without blocking and allows a new request later', async (t) => {
+  const ctx = await startApp(t);
+  const pair = await makeDifferentClassFriends(ctx);
+  await acceptFriendRequest(ctx, pair.a, pair.b);
+  assert.equal((await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Before unfriending.' }
+  })).status, 200);
+
+  const removed = await call(ctx, pair.a, `/api/peers/connections/${pair.b.id}`, { method: 'DELETE' });
+  assert.equal(removed.status, 200, JSON.stringify(removed.json));
+  assert.equal(removed.json.item.removed, true);
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), false);
+  assert.deepEqual((await call(ctx, pair.a, '/api/peers')).json.items, []);
+  assert.equal((await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'After unfriending.' }
+  })).status, 403);
+  const afterUnfriend = await lookup(ctx, pair.a, pair.b.username);
+  assert.equal(afterUnfriend.json.item.relationship, 'none');
+
+  // Unfriending is not a block: either person can start a fresh request.
+  const again = await invite(ctx, pair.b, pair.a);
+  assert.equal(again.status, 200, JSON.stringify(again.json));
+  assert.equal((await accept(ctx, pair.a, again.json.item.id)).status, 200);
+  assert.equal((await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Friends again.' }
+  })).status, 200);
+});
+
+test('role, verification and campus changes stop friend access immediately without revealing a reason', async (t) => {
+  const ctx = await startApp(t);
+  const pair = await makeDifferentClassFriends(ctx);
+  await acceptFriendRequest(ctx, pair.a, pair.b);
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), true);
+
+  ctx.store.put('users', { ...ctx.store.get('users', pair.b.id), role: 'teacher' });
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), false);
+  assert.deepEqual((await call(ctx, pair.a, '/api/peers')).json.items, []);
+  assert.equal((await lookup(ctx, pair.a, pair.b.username)).json.item, null);
+  assert.equal((await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Adult account now.' }
+  })).status, 403);
+  assert.equal((await call(ctx, pair.b, '/api/peers')).status, 403);
+
+  ctx.store.put('users', { ...ctx.store.get('users', pair.b.id), role: 'student' });
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), true);
+
+  ctx.store.put('users', { ...ctx.store.get('users', pair.b.id), verified: false });
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), false);
+  assert.equal((await lookup(ctx, pair.a, pair.b.username)).json.item, null);
+  assert.equal((await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Unverified now.' }
+  })).status, 403);
+  ctx.store.put('users', { ...ctx.store.get('users', pair.b.id), verified: true });
+
+  // Moving campuses without gaining an approved membership there is enough to
+  // revoke. The friend lookup does not explain why.
+  ctx.store.put('users', { ...ctx.store.get('users', pair.b.id), campus: 'rdms' });
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), false);
+  const movedLookup = await lookup(ctx, pair.a, pair.b.username);
+  assert.deepEqual(movedLookup.json, { item: null });
+  assert.equal((await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'Moved campus.' }
+  })).status, 403);
+
+  ctx.store.put('users', { ...ctx.store.get('users', pair.b.id), campus: 'rdhs' });
+  assert.equal(arePeers(ctx.store, pair.a.id, pair.b.id), true);
 });
 
 test('mutual acceptance is required before messages and a decline cannot be forced open', async (t) => {
@@ -475,13 +897,14 @@ test('accepting an invitation revalidates both current class memberships', async
   assert.equal(fresh.status, 200);
 });
 
-test('peer access requires a current shared approved class, not just any approved class', async (t) => {
+test('friend access follows current campus eligibility rather than a shared class', async (t) => {
   const ctx = await startApp(t);
   const group = await makePeers(ctx);
   const otherClass = 'class-bio-4';
   addClass(ctx, { id: otherClass, teacherId: group.teacher.id, campus: 'rdhs', title: 'Biology 4' });
 
   // Ana moves to another approved class while Riley stays in the old one.
+  // Different classes at the same campus no longer end the friendship.
   ctx.store.put('memberships', {
     id: `${group.classId}:${group.a.id}`,
     classId: group.classId,
@@ -489,34 +912,29 @@ test('peer access requires a current shared approved class, not just any approve
     status: 'removed'
   });
   addMember(ctx, otherClass, group.a.id);
-  assert.equal(arePeers(ctx.store, group.a.id, group.b.id), false,
-    'two separate class memberships are not a shared class');
+  assert.equal(arePeers(ctx.store, group.a.id, group.b.id), true,
+    'different approved classes at the same campus remain eligible');
   const peers = await call(ctx, group.a, '/api/peers');
-  assert.deepEqual(peers.json.items, []);
+  assert.equal(peers.json.items.length, 1);
   const message = await call(ctx, group.a, `/api/messages/${group.b.id}`, {
-    method: 'POST', body: { body: 'Still there?' }
+    method: 'POST', body: { body: 'Different class now.' }
   });
-  assert.equal(message.status, 403);
+  assert.equal(message.status, 200, JSON.stringify(message.json));
 
-  // Once they share the new class the existing accepted connection works again.
-  addMember(ctx, otherClass, group.b.id);
-  assert.equal(arePeers(ctx.store, group.a.id, group.b.id), true);
-  const reconnected = await call(ctx, group.a, `/api/messages/${group.b.id}`, {
-    method: 'POST', body: { body: 'Now we share a class.' }
-  });
-  assert.equal(reconnected.status, 200, JSON.stringify(reconnected.json));
-
-  // Archived classes do not count as current shared classes. Give each person
-  // another approved class so this is not merely a loss-of-approval check.
-  const aOnlyClass = 'class-bio-5';
-  addClass(ctx, { id: aOnlyClass, teacherId: group.teacher.id, campus: 'rdhs', title: 'Biology 5' });
-  addMember(ctx, aOnlyClass, group.a.id);
+  // Archiving Ana's only current class leaves her without an approved
+  // membership, which revokes messaging even though the connection remains.
   ctx.store.put('classes', { ...ctx.store.get('classes', otherClass), archived: true });
   assert.equal(arePeers(ctx.store, group.a.id, group.b.id), false);
+  assert.equal((await call(ctx, group.a, '/api/peers')).status, 403);
   const archivedMessage = await call(ctx, group.a, `/api/messages/${group.b.id}`, {
     method: 'POST', body: { body: 'Archived class.' }
   });
   assert.equal(archivedMessage.status, 403);
+  assert.equal((await lookup(ctx, group.a, group.b.username)).status, 403);
+
+  // Unarchiving restores the existing friendship; no re-invite is required.
+  ctx.store.put('classes', { ...ctx.store.get('classes', otherClass), archived: false });
+  assert.equal(arePeers(ctx.store, group.a.id, group.b.id), true);
 });
 
 // ------------------------------------------------------------------- reports
@@ -637,6 +1055,77 @@ test('teacher-facing reports omit reporter identity from metadata and evidence',
     'reporter identity is omitted consistently, including for admins');
 });
 
+test('cross-class friend message reports are admin-only and never identify the reporter', async (t) => {
+  const ctx = await startApp(t);
+  const pair = await makeDifferentClassFriends(ctx);
+  await acceptFriendRequest(ctx, pair.a, pair.b);
+  const admin = await makeUser(ctx, { label: 'admin', displayName: 'Admin', role: 'teacher' });
+  ctx.store.put('users', { ...ctx.store.get('users', admin.id), role: 'admin' });
+
+  const message = await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'A cross-class message that gets reported.' }
+  });
+  assert.equal(message.status, 200, JSON.stringify(message.json));
+  const report = await call(ctx, pair.b, '/api/reports', {
+    method: 'POST',
+    body: { kind: 'message', sourceId: message.json.item.id, reason: 'harassment', details: 'Please review this.' }
+  });
+  assert.equal(report.status, 200, JSON.stringify(report.json));
+  assert.equal('evidence' in report.json.item, false);
+
+  // No shared class means no class-scoped teacher has review access, even
+  // though each student belongs to a class owned by one of these teachers.
+  for (const teacher of [pair.teacherA, pair.teacherB]) {
+    const list = await call(ctx, teacher, '/api/reports');
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.json.items, [], 'unrelated teachers cannot browse a cross-class report');
+    const detail = await call(ctx, teacher, `/api/reports/${report.json.item.id}`);
+    assert.equal(detail.status, 404);
+  }
+
+  // The sender can report the same kind of message too. Only the non-reporter
+  // recipient remains in evidence, and the report is still classless.
+  const sentByReporter = await call(ctx, pair.a, `/api/messages/${pair.b.id}`, {
+    method: 'POST', body: { body: 'A message the sender reports.' }
+  });
+  assert.equal(sentByReporter.status, 200);
+  const senderReport = await call(ctx, pair.a, '/api/reports', {
+    method: 'POST',
+    body: { kind: 'message', sourceId: sentByReporter.json.item.id, reason: 'other' }
+  });
+  assert.equal(senderReport.status, 200, JSON.stringify(senderReport.json));
+  assert.deepEqual((await call(ctx, pair.teacherA, '/api/reports')).json.items, []);
+
+  const adminList = await call(ctx, admin, '/api/reports');
+  assert.equal(adminList.status, 200);
+  assert.equal(adminList.json.items.length, 2);
+  assert.equal(adminList.json.items.every((item) => item.classId === null), true);
+  assert.equal(adminList.text.includes('A cross-class message'), false, 'the list stays metadata-only');
+
+  const adminDetail = await call(ctx, admin, `/api/reports/${report.json.item.id}`);
+  assert.equal(adminDetail.status, 200, JSON.stringify(adminDetail.json));
+  assert.equal(adminDetail.json.item.classId, null);
+  assert.equal(adminDetail.json.item.evidence.body, 'A cross-class message that gets reported.');
+  // Riley reported Ana's message, so only the reported sender remains.
+  assert.equal(adminDetail.json.item.evidence.from.displayName, 'Ana Lee');
+  assert.equal(adminDetail.json.item.evidence.to, undefined);
+  assert.equal('reporter' in adminDetail.json.item, false);
+  assert.equal('reporterId' in adminDetail.json.item, false);
+  assert.equal(adminDetail.text.includes('Riley Chen'), false, 'reporter identity is absent from evidence');
+
+  const senderDetail = await call(ctx, admin, `/api/reports/${senderReport.json.item.id}`);
+  assert.equal(senderDetail.status, 200, JSON.stringify(senderDetail.json));
+  assert.equal(senderDetail.json.item.evidence.from, undefined);
+  assert.equal(senderDetail.json.item.evidence.to.displayName, 'Riley Chen');
+  assert.equal(senderDetail.text.includes('Ana Lee'), false,
+    'the sender is not identified as the reporter');
+
+  // An unverified admin is not an authorized reviewer.
+  ctx.store.put('users', { ...ctx.store.get('users', admin.id), verified: false });
+  assert.equal((await call(ctx, admin, '/api/reports')).status, 403);
+  assert.equal((await call(ctx, admin, `/api/reports/${report.json.item.id}`)).status, 403);
+});
+
 test('set reports require the reporter to have real access to the set', async (t) => {
   const ctx = await startApp(t);
   const group = await makePeers(ctx);
@@ -753,8 +1242,8 @@ test('set report sources do not bypass revoked shares, removed membership or a b
   });
   assert.equal(backInClass.status, 200, JSON.stringify(backInClass.json));
 
-  // A share also dies when the owner moves to a different approved class and
-  // the two students no longer share one.
+  // A class move within the same campus does not revoke a friendship-backed
+  // share now that friends may be in different classes.
   const movedClass = 'class-bio-6';
   addClass(ctx, { id: movedClass, teacherId: group.teacher.id, campus: 'rdhs', title: 'Biology 6' });
   makeSet('set-class-moved');
@@ -769,14 +1258,21 @@ test('set report sources do not bypass revoked shares, removed membership or a b
   const afterClassMove = await call(ctx, group.b, '/api/reports', {
     method: 'POST', body: { kind: 'set', sourceId: 'set-class-moved', reason: 'unsafe' }
   });
-  assert.equal(afterClassMove.status, 404);
-  addMember(ctx, group.classId, group.a.id);
+  assert.equal(afterClassMove.status, 200, JSON.stringify(afterClassMove.json));
+
+  // Losing every current approved membership still revokes the share.
   ctx.store.put('memberships', {
     id: `${movedClass}:${group.a.id}`,
     classId: movedClass,
     userId: group.a.id,
     status: 'removed'
   });
+  const afterMembershipLoss = await call(ctx, group.b, '/api/reports', {
+    method: 'POST', body: { kind: 'set', sourceId: 'set-class-moved', reason: 'unsafe' }
+  });
+  assert.equal(afterMembershipLoss.status, 404);
+
+  addMember(ctx, group.classId, group.a.id);
 
   // A share is a relationship. A block in either direction revokes report
   // access to the owner's set immediately, even if the share row remains.

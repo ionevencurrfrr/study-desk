@@ -32,6 +32,7 @@ export interface NotificationSettingsProps{role?:Viewer['role'];user?:Pick<Viewe
 
 export function NotificationSettings({role,user}:NotificationSettingsProps={}){
  const viewerRole=role??user?.role??'student';
+ const extraHelpAllowed=viewerRole==='student'||viewerRole==='teacher';
  const overdueLabel=viewerRole==='parent'?'Linked child homework that needs checking':viewerRole==='teacher'?'Class submissions that need follow-up':'Work that needs checking';
  const [config,setConfig]=useState<PushConfig|null>(null);
  const [prefs,setPrefs]=useState<PushPreferences|null>(null);
@@ -49,8 +50,8 @@ export function NotificationSettings({role,user}:NotificationSettingsProps={}){
  const standalone=isStandalone();
  const iosNeedsInstall=ios&&!standalone;
  const configured=config?.configured===true&&config.publicKey.trim().length>0;
- const hasReminderType=prefs?.homework===true||prefs?.study===true||prefs?.overdue===true;
- const savedHasReminderType=savedPrefs?.homework===true||savedPrefs?.study===true||savedPrefs?.overdue===true;
+ const hasReminderType=prefs?.homework===true||prefs?.study===true||prefs?.overdue===true||(extraHelpAllowed&&prefs?.extraHelp===true);
+ const savedHasReminderType=savedPrefs?.homework===true||savedPrefs?.study===true||savedPrefs?.overdue===true||(extraHelpAllowed&&savedPrefs?.extraHelp===true);
  const isOn=configured&&support.supported&&permission==='granted'&&subscribed&&savedPrefs?.enabled===true&&savedHasReminderType;
  const stalePreference=configured&&savedPrefs?.enabled===true&&!subscribed;
  const showOffButton=subscribed||savedPrefs?.enabled===true;
@@ -111,7 +112,7 @@ export function NotificationSettings({role,user}:NotificationSettingsProps={}){
   try{
    await subscribeCurrentBrowser(config.publicKey);
    createdSubscription=true;
-   const saved=await savePushPreferences({enabled:true,homework:prefs.homework,study:prefs.study,overdue:prefs.overdue,time:prefs.time,timezone:EASTERN_TIME_ZONE});
+   const saved=await savePushPreferences({enabled:true,homework:prefs.homework,study:prefs.study,overdue:prefs.overdue,extraHelp:extraHelpAllowed?prefs.extraHelp:false,time:prefs.time,timezone:EASTERN_TIME_ZONE});
    setPrefs(saved);
    setSavedPrefs(saved);
    setSubscribed(true);
@@ -160,7 +161,7 @@ export function NotificationSettings({role,user}:NotificationSettingsProps={}){
   }
   setBusyAction('save');
   try{
-   const saved=await savePushPreferences({...prefs,timezone:EASTERN_TIME_ZONE});
+   const saved=await savePushPreferences({...prefs,extraHelp:extraHelpAllowed?prefs.extraHelp:false,timezone:EASTERN_TIME_ZONE});
    setPrefs(saved);
    setSavedPrefs(saved);
    setMessage('Reminder choices saved. They take effect only while this browser has an active subscription.');
@@ -254,13 +255,17 @@ export function NotificationSettings({role,user}:NotificationSettingsProps={}){
     <label className="community-check"><input id="notification-homework" type="checkbox" checked={prefs.homework} onChange={event=>setPrefs({...prefs,homework:event.target.checked})}/>Homework due tomorrow</label>
     <label className="community-check"><input id="notification-study" type="checkbox" checked={prefs.study} onChange={event=>setPrefs({...prefs,study:event.target.checked})}/>Study reminder</label>
     <label className="community-check"><input id="notification-overdue" type="checkbox" checked={prefs.overdue} onChange={event=>setPrefs({...prefs,overdue:event.target.checked})}/>{overdueLabel}</label>
+    {extraHelpAllowed&&<>
+     <label className="community-check"><input id="notification-extra-help" type="checkbox" checked={prefs.extraHelp} onChange={event=>setPrefs({...prefs,extraHelp:event.target.checked})}/>Extra help updates</label>
+     <p className="community-muted">Extra help updates arrive during the school day (7:00 AM–9:00 PM Eastern), separately from the daily digest time. The preview stays generic; details remain inside the app.</p>
+    </>}
     <label htmlFor="notification-time">Reminder time (Eastern)</label>
     <input id="notification-time" type="time" min={PUSH_TIME_MIN} max={PUSH_TIME_MAX} step={60} value={prefs.time} onChange={event=>setPrefs({...prefs,time:event.target.value})}/>
     <p className="community-muted">Choose a time from 7:00 AM to 9:00 PM Eastern Time ({EASTERN_TIME_ZONE}). Eastern time adjusts for daylight saving.</p>
     <button className="primary" type="submit" disabled={busy}>{busyAction==='save'?'Saving…':'Save reminder choices'}</button>
    </form>
-   <p className="community-muted">Selected reminder types are combined into at most one daily digest. The notification preview stays generic; homework details and names remain inside the app.</p>
-   <p className="community-muted">These choices describe when reminders may be sent. They do not schedule a notification on this device by themselves.</p>
+   <p className="community-muted">Homework, study and overdue choices combine into at most one daily digest. Extra help updates are sent separately when an eligible notice arrives. Notification previews stay generic; homework details and names remain inside the app.</p>
+   <p className="community-muted">These choices describe whether and when reminders may be sent. They do not schedule a notification on this device by themselves; extra help updates can arrive during the school day.</p>
   </section>}
  </section>;
 }

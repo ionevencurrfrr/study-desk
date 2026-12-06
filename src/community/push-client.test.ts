@@ -159,15 +159,22 @@ it('loads the documented config and preference shapes through the CSRF API clien
     return {item:{enabled:false,homework:true,study:true,time:'16:00',timezone:EASTERN_TIME_ZONE}};
   });
   await expect(getPushConfig()).resolves.toEqual({configured:true,publicKey:'AQID',notice:'Reminders are optional.'});
-  await expect(getPushPreferences()).resolves.toEqual({item:{enabled:false,homework:true,study:true,overdue:false,time:'16:00',timezone:EASTERN_TIME_ZONE}});
+  await expect(getPushPreferences()).resolves.toEqual({item:{enabled:false,homework:true,study:true,overdue:false,extraHelp:false,time:'16:00',timezone:EASTERN_TIME_ZONE}});
   expect(api).toHaveBeenNthCalledWith(1,'/push/config');
   expect(api).toHaveBeenNthCalledWith(2,'/push/preferences');
 });
 
 it('rejects an out-of-hours reminder without sending it and saves valid Eastern preferences',async()=>{
-  vi.mocked(api).mockResolvedValue({item:{enabled:false,homework:true,study:true,overdue:true,time:'20:30',timezone:EASTERN_TIME_ZONE}});
+  vi.mocked(api).mockResolvedValue({item:{enabled:false,homework:true,study:true,overdue:true,extraHelp:true,time:'20:30',timezone:EASTERN_TIME_ZONE}});
   await expect(savePushPreferences({time:'06:30'})).rejects.toThrow(/7:00 AM and 9:00 PM/);
   expect(api).not.toHaveBeenCalled();
-  await savePushPreferences({time:'20:30',homework:true,study:false,overdue:true,timezone:EASTERN_TIME_ZONE});
-  expect(api).toHaveBeenCalledWith('/push/preferences',{time:'20:30',homework:true,study:false,overdue:true,timezone:EASTERN_TIME_ZONE},'PATCH');
+  await savePushPreferences({time:'20:30',homework:true,study:false,overdue:true,extraHelp:true,timezone:EASTERN_TIME_ZONE});
+  expect(api).toHaveBeenCalledWith('/push/preferences',{time:'20:30',homework:true,study:false,overdue:true,extraHelp:true,timezone:EASTERN_TIME_ZONE},'PATCH');
+});
+
+it('normalizes the extra-help opt-in as a real server preference, default off',async()=>{
+  vi.mocked(api).mockResolvedValue({item:{enabled:true,homework:false,study:false,overdue:false,extraHelp:true,time:'16:00',timezone:EASTERN_TIME_ZONE}});
+  await expect(getPushPreferences()).resolves.toEqual({item:{enabled:true,homework:false,study:false,overdue:false,extraHelp:true,time:'16:00',timezone:EASTERN_TIME_ZONE}});
+  vi.mocked(api).mockResolvedValue({item:{enabled:false,homework:false,study:false,time:'16:00'}});
+  await expect(getPushPreferences()).resolves.toEqual({item:{enabled:false,homework:false,study:false,overdue:false,extraHelp:false,time:'16:00',timezone:EASTERN_TIME_ZONE}});
 });

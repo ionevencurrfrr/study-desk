@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from './api';
 import type { Viewer } from './api';
+import './peers.css';
 
 interface PeerSummary {
   id: string;
@@ -17,6 +18,15 @@ interface PeerRequest {
   createdAt: string;
   peer: { id: string; displayName: string };
 }
+
+type Relationship = 'none' | 'outgoing' | 'incoming' | 'accepted' | 'declined';
+
+interface FriendLookup extends PeerSummary {
+  relationship: Relationship;
+  requestId: string | null;
+}
+
+type SearchState = 'idle' | 'searching' | 'found' | 'none';
 
 interface BlockedPeer {
   id: string;
@@ -84,6 +94,31 @@ function formatTime(value: string) {
   });
 }
 
+function relationshipLabel(relationship: Relationship) {
+  switch (relationship) {
+    case 'outgoing': return 'Request pending';
+    case 'incoming': return 'Needs your answer';
+    case 'accepted': return 'Friends';
+    case 'declined': return 'Declined';
+    default: return 'Not connected';
+  }
+}
+
+function relationshipCopy(item: FriendLookup) {
+  switch (item.relationship) {
+    case 'outgoing':
+      return 'Friend request pending. You can chat after they accept.';
+    case 'incoming':
+      return `${item.displayName} sent you a friend request.`;
+    case 'accepted':
+      return "You're friends. Your conversation is private.";
+    case 'declined':
+      return 'Your earlier request was declined. Sending another is unavailable for now.';
+    default:
+      return 'Not connected yet.';
+  }
+}
+
 export function PeersPanel({ user }: { user: Viewer }) {
   const canUse = user.role === 'student' && user.verified;
   const [booting, setBooting] = useState(true);
@@ -96,7 +131,13 @@ export function PeersPanel({ user }: { user: Viewer }) {
   const [boardLoading, setBoardLoading] = useState(false);
   const [optedIn, setOptedIn] = useState(Boolean(user.leaderboardOptIn));
 
-  const [inviteUsername, setInviteUsername] = useState('');
+  const [query, setQuery] = useState('');
+  const [searchUsername, setSearchUsername] = useState('');
+  const [searchResult, setSearchResult] = useState<FriendLookup | null>(null);
+  const [searchState, setSearchState] = useState<SearchState>('idle');
+  const searchSeq = useRef(0);
+  const threadSeq = useRef(0);
+
   const [selected, setSelected] = useState<PeerSummary | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -106,6 +147,7 @@ export function PeersPanel({ user }: { user: Viewer }) {
   const [reportReason, setReportReason] = useState('harassment');
   const [reportDetails, setReportDetails] = useState('');
   const [blockingId, setBlockingId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -129,12 +171,43 @@ export function PeersPanel({ user }: { user: Viewer }) {
     }
   }, []);
 
+  // Account changes must not briefly show the previous student's friends,
+  // requests, conversation or an in-flight lookup result.
+  useEffect(() => {
+    searchSeq.current += 1;
+    threadSeq.current += 1;
+    setQuery('');
+    setSearchUsername('');
+    setSearchResult(null);
+    setSearchState('idle');
+    setPeers([]);
+    setRequests([]);
+    setBlocks([]);
+    setClasses([]);
+    setClassId('');
+    setBoard(null);
+    setSelected(null);
+    setMessages([]);
+    setNextCursor(null);
+    setDraft('');
+    setReportingId(null);
+    setBlockingId(null);
+    setRemovingId(null);
+    setOptedIn(Boolean(user.leaderboardOptIn));
+    setBusy(null);
+    setThreadLoading(false);
+    setBoardLoading(false);
+    setError('');
+    setStatus('');
+  }, [user.id]);
+
   useEffect(() => {
     if (!canUse) {
       setBooting(false);
       return undefined;
     }
     let cancelled = false;
+    setBooting(true);
     (async () => {
       try {
         const [peerData, requestData, blockData, classData] = await Promise.all([
@@ -148,7 +221,7 @@ export function PeersPanel({ user }: { user: Viewer }) {
         setRequests(requestData.items);
         setBlocks(blockData.items);
         setClasses(classData.items);
-        if (classData.items[0]) setClassId(classData.items[0].id);
+        setClassId((current) => current || classData.items[0]?.id || '');
       } catch (caught) {
         if (!cancelled) setError(messageOf(caught));
       } finally {
@@ -162,17 +235,65 @@ export function PeersPanel({ user }: { user: Viewer }) {
     if (classId) void loadBoard(classId);
   }, [classId, loadBoard]);
 
-  async function sendInvite(event: FormEvent) {
+  function changeQuery(value: string) {
+    setQuery(value);
+    // Invalidate any in-flight lookup before its response can repopulate the
+    // preview for something the student is no longer searching for.
+    searchSeq.current += 1;
+    setSearchResult(null);
+    setSearchState('idle');
+    setSearchUsername('');
+    if (busy === 'lookup') setBusy(null);
+  }
+
+  async function findFriend(event: FormEvent) {
     event.preventDefault();
-    const username = inviteUsername.trim();
+    const username = query.trim();
     if (!username) return;
-    setBusy('invite');
+    const sequence = ++searchSeq.current;
+    setBusy('lookup');
+    setError('');
+    setStatus('');
+    setSearchResult(null);
+    setSearchUsername('');
+    setSearchState('searching');
+    try {
+      const data = await api<{ item: FriendLookup | null }>(
+        `/peers/lookup?username=${encodeURIComponent(username)}`
+      );
+      if (sequence !== searchSeq.current) return;
+      setSearchUsername(username);
+      if (data.item) {
+        setSearchResult(data.item);
+        setSearchState('found');
+      } else {
+        setSearchState('none');
+      }
+    } catch (caught) {
+      if (sequence === searchSeq.current) {
+        setSearchState('idle');
+        setError(messageOf(caught));
+      }
+    } finally {
+      if (sequence === searchSeq.current) setBusy(null);
+    }
+  }
+
+  async function sendFriendRequest() {
+    if (!searchResult || !searchUsername) return;
+    setBusy('request');
     setError('');
     setStatus('');
     try {
       const result = await api<{
-        item: { id: string; status: 'pending'; direction: 'outgoing'; createdAt: string; peer: PeerSummary };
-      }>('/peers/invites', { username });
+        item: {
+          id: string;
+          status: 'pending';
+          direction: 'outgoing';
+          createdAt: string;
+          peer: { id: string; displayName: string };
+        };
+      }>('/peers/invites', { username: searchUsername });
       setRequests((current) => [
         {
           id: result.item.id,
@@ -183,8 +304,12 @@ export function PeersPanel({ user }: { user: Viewer }) {
         },
         ...current.filter((request) => request.id !== result.item.id)
       ]);
-      setInviteUsername('');
-      setStatus(`Invitation sent to ${result.item.peer.displayName}. They can accept when they are ready.`);
+      setSearchResult((current) => (
+        current && current.id === result.item.peer.id
+          ? { ...current, relationship: 'outgoing', requestId: result.item.id }
+          : current
+      ));
+      setStatus(`Friend request sent to ${result.item.peer.displayName}.`);
     } catch (caught) {
       setError(messageOf(caught));
     } finally {
@@ -192,18 +317,23 @@ export function PeersPanel({ user }: { user: Viewer }) {
     }
   }
 
-  async function acceptRequest(request: PeerRequest) {
-    setBusy(`accept-${request.id}`);
+  async function acceptFriendRequest(requestId: string, peer: { id: string; displayName: string }) {
+    setBusy(`accept-${requestId}`);
     setError('');
     setStatus('');
     try {
-      const result = await api<{ item: PeerSummary }>(`/peers/requests/${request.id}/accept`, {});
-      setRequests((current) => current.filter((row) => row.id !== request.id));
+      const result = await api<{ item: PeerSummary }>(`/peers/requests/${requestId}/accept`, {});
+      setRequests((current) => current.filter((row) => row.id !== requestId));
       setPeers((current) => {
-        if (current.some((peer) => peer.id === result.item.id)) return current;
+        if (current.some((row) => row.id === result.item.id)) return current;
         return [...current, { ...result.item, unreadCount: 0 }]
           .sort((left, right) => left.displayName.localeCompare(right.displayName));
       });
+      setSearchResult((current) => (
+        current && current.id === peer.id
+          ? { ...current, relationship: 'accepted', requestId: null }
+          : current
+      ));
       setStatus(`You are now connected with ${result.item.displayName}. You can message when you are ready.`);
     } catch (caught) {
       setError(messageOf(caught));
@@ -212,14 +342,39 @@ export function PeersPanel({ user }: { user: Viewer }) {
     }
   }
 
-  async function declineRequest(request: PeerRequest) {
-    setBusy(`decline-${request.id}`);
+  async function declineFriendRequest(requestId: string, peer: { id: string; displayName: string }) {
+    setBusy(`decline-${requestId}`);
     setError('');
     setStatus('');
     try {
-      await api(`/peers/requests/${request.id}/decline`, {});
-      setRequests((current) => current.filter((row) => row.id !== request.id));
-      setStatus('Invitation declined. Nothing is shared with them.');
+      await api(`/peers/requests/${requestId}/decline`, {});
+      setRequests((current) => current.filter((row) => row.id !== requestId));
+      setSearchResult((current) => (
+        current && current.id === peer.id
+          ? { ...current, relationship: 'none', requestId: null }
+          : current
+      ));
+      setStatus('Friend request declined. Nothing is shared with them.');
+    } catch (caught) {
+      setError(messageOf(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function cancelFriendRequest(requestId: string) {
+    setBusy(`cancel-${requestId}`);
+    setError('');
+    setStatus('');
+    try {
+      await api(`/peers/requests/${requestId}`, undefined, 'DELETE');
+      setRequests((current) => current.filter((row) => row.id !== requestId));
+      setSearchResult((current) => (
+        current && current.requestId === requestId
+          ? { ...current, relationship: 'none', requestId: null }
+          : current
+      ));
+      setStatus('Friend request cancelled.');
     } catch (caught) {
       setError(messageOf(caught));
     } finally {
@@ -228,16 +383,19 @@ export function PeersPanel({ user }: { user: Viewer }) {
   }
 
   async function openPeer(peer: PeerSummary) {
+    const sequence = ++threadSeq.current;
     setSelected(peer);
     setMessages([]);
     setNextCursor(null);
     setReportingId(null);
     setBlockingId(null);
+    setRemovingId(null);
     setError('');
     setStatus('');
     setThreadLoading(true);
     try {
       const data = await api<ThreadResponse>(`/messages/${peer.id}`);
+      if (sequence !== threadSeq.current) return;
       setMessages(data.items);
       setNextCursor(data.nextCursor);
       setPeers((current) => current.map((row) => (
@@ -251,12 +409,14 @@ export function PeersPanel({ user }: { user: Viewer }) {
         }
       }
     } catch (caught) {
-      setError(messageOf(caught));
-      setSelected(null);
-      setMessages([]);
-      setNextCursor(null);
+      if (sequence === threadSeq.current) {
+        setError(messageOf(caught));
+        setSelected(null);
+        setMessages([]);
+        setNextCursor(null);
+      }
     } finally {
-      setThreadLoading(false);
+      if (sequence === threadSeq.current) setThreadLoading(false);
     }
   }
 
@@ -297,6 +457,33 @@ export function PeersPanel({ user }: { user: Viewer }) {
     }
   }
 
+  async function removeFriend(peer: PeerSummary) {
+    setBusy('unfriend');
+    setError('');
+    setStatus('');
+    try {
+      await api(`/peers/connections/${peer.id}`, undefined, 'DELETE');
+      setPeers((current) => current.filter((row) => row.id !== peer.id));
+      setSearchResult((current) => (
+        current && current.id === peer.id
+          ? { ...current, relationship: 'none', requestId: null }
+          : current
+      ));
+      if (selected?.id === peer.id) {
+        threadSeq.current += 1;
+        setSelected(null);
+        setMessages([]);
+        setNextCursor(null);
+      }
+      setRemovingId(null);
+      setStatus(`${peer.displayName} removed from your friends. You can send a new request later.`);
+    } catch (caught) {
+      setError(messageOf(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function blockPeer(peer: PeerSummary) {
     setBusy('block');
     setError('');
@@ -306,12 +493,20 @@ export function PeersPanel({ user }: { user: Viewer }) {
       setBlocks((current) => [...current, result.item]);
       setPeers((current) => current.filter((row) => row.id !== peer.id));
       setRequests((current) => current.filter((row) => row.peer.id !== peer.id));
+      if (searchResult?.id === peer.id) {
+        searchSeq.current += 1;
+        setSearchResult(null);
+        setSearchState('idle');
+        setSearchUsername('');
+      }
       if (selected?.id === peer.id) {
+        threadSeq.current += 1;
         setSelected(null);
         setMessages([]);
         setNextCursor(null);
       }
       setBlockingId(null);
+      setRemovingId(null);
       setStatus(`${peer.displayName} is blocked. Messages and invitations are stopped both ways.`);
     } catch (caught) {
       setError(messageOf(caught));
@@ -384,100 +579,158 @@ export function PeersPanel({ user }: { user: Viewer }) {
   if (!canUse) {
     return (
       <section className="community-panel" aria-labelledby="peers-heading">
-        <h2 id="peers-heading">Peers and practice</h2>
+        <h2 id="peers-heading">Friends</h2>
         <p className="community-muted">
           {user.role === 'student'
-            ? 'Peer connections unlock after your account and class membership are approved.'
-            : 'Peer messaging is for approved students. Teacher and staff tools stay with your class workspace.'}
+            ? 'Friend requests unlock after your account and class membership are approved.'
+            : 'Friend requests and messaging are for approved students. Teacher and staff tools stay with your class workspace.'}
         </p>
       </section>
     );
   }
 
   return (
-    <section className="community-panel" aria-labelledby="peers-heading">
-      <h2 id="peers-heading">Peers and practice</h2>
+    <section className="community-panel peers-panel" aria-labelledby="peers-heading">
+      <h2 id="peers-heading">Friends</h2>
       <p className="community-muted">
-        Connect with classmates by exact username. Connections are private and only appear after you both accept.
+        Find a friend by their exact username, send a request, and chat after they accept. There is no public
+        student directory, and friends never share live location or schedules here.
       </p>
 
       {error && <p className="community-error" role="alert">{error}</p>}
       {status && <p className="community-muted" role="status">{status}</p>}
-      {booting && <p className="community-muted">Loading your peers…</p>}
+      {booting && <p className="community-muted">Loading your friends…</p>}
 
       <div className="community-grid">
         <div className="community-card">
-          <h3>Your peers</h3>
-          <p className="community-muted">Messaging is only between accepted student peers.</p>
-          {peers.length === 0 ? (
-            <p className="community-muted">No accepted peers yet.</p>
-          ) : (
-            <ul>
-              {peers.map((peer) => (
-                <li key={peer.id} className="community-row">
-                  <span>{peer.displayName}</span>
-                  {Number(peer.unreadCount) > 0 && (
-                    <span className="community-badge">{peer.unreadCount} new</span>
-                  )}
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => { void openPeer(peer); }}
-                    disabled={Boolean(busy) || threadLoading}
-                  >
-                    Message {peer.displayName}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="community-card">
-          <h3>Invite a classmate</h3>
-          <form onSubmit={sendInvite}>
-            <label htmlFor="peer-username">Classmate&apos;s exact username</label>
+          <h3>Find a friend</h3>
+          <form onSubmit={findFriend}>
+            <label htmlFor="friend-username">Find a friend by exact username</label>
             <input
-              id="peer-username"
+              id="friend-username"
               name="username"
-              value={inviteUsername}
-              onChange={(event) => setInviteUsername(event.target.value)}
+              value={query}
+              onChange={(event) => changeQuery(event.target.value)}
               autoComplete="off"
               maxLength={24}
               required
             />
             <p className="community-muted">
-              There is no student search. Ask your classmate for their exact username. Both of you need an approved
-              class in common.
+              Exact username only. We don&apos;t show a directory, classes, schedules or locations.
             </p>
-            <button type="submit" className="primary" disabled={Boolean(busy) || !inviteUsername.trim()}>
-              Send invitation
+            <button type="submit" className="primary" disabled={Boolean(busy) || !query.trim()}>
+              Find friend
             </button>
           </form>
+
+          {searchState !== 'idle' && (
+            <section className="peers-result" aria-label="Friend search result" aria-live="polite">
+              {searchState === 'searching' && (
+                <p className="community-muted">Searching by exact username…</p>
+              )}
+              {searchState === 'none' && (
+                <p className="community-muted">
+                  No eligible student found for that exact username. Check the spelling, or ask them for their exact
+                  username. There is no public directory.
+                </p>
+              )}
+              {searchState === 'found' && searchResult && (
+                <>
+                  <div className="peers-result-head">
+                    <div>
+                      <strong>{searchResult.displayName}</strong>
+                      <p className="community-muted">
+                        Verified student at your school. Only a display name and connection status are shown.
+                      </p>
+                    </div>
+                    <span className="peers-result-status">{relationshipLabel(searchResult.relationship)}</span>
+                  </div>
+                  <p>{relationshipCopy(searchResult)}</p>
+                  <div className="community-actions">
+                    {searchResult.relationship === 'none' && (
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => { void sendFriendRequest(); }}
+                        disabled={Boolean(busy)}
+                      >
+                        Send friend request
+                      </button>
+                    )}
+                    {searchResult.relationship === 'outgoing' && searchResult.requestId && (
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => { void cancelFriendRequest(searchResult.requestId as string); }}
+                        disabled={Boolean(busy)}
+                      >
+                        Cancel request
+                      </button>
+                    )}
+                    {searchResult.relationship === 'incoming' && searchResult.requestId && (
+                      <>
+                        <button
+                          type="button"
+                          className="primary"
+                          onClick={() => {
+                            void acceptFriendRequest(searchResult.requestId as string, searchResult);
+                          }}
+                          disabled={Boolean(busy)}
+                        >
+                          Accept friend request
+                        </button>
+                        <button
+                          type="button"
+                          className="quiet"
+                          onClick={() => {
+                            void declineFriendRequest(searchResult.requestId as string, searchResult);
+                          }}
+                          disabled={Boolean(busy)}
+                        >
+                          Decline friend request
+                        </button>
+                      </>
+                    )}
+                    {searchResult.relationship === 'accepted' && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => { void openPeer(searchResult); }}
+                        disabled={Boolean(busy) || threadLoading}
+                      >
+                        Message {searchResult.displayName}
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
         </div>
 
         <div className="community-card">
-          <h3>Requests</h3>
+          <h3>Friend requests</h3>
+          <p className="community-muted">You choose who to accept. No one can message you before you do.</p>
           {requests.length === 0 ? (
-            <p className="community-muted">No pending invitations.</p>
+            <p className="community-muted">No pending friend requests.</p>
           ) : (
-            <ul>
+            <ul className="peers-plain-list">
               {requests.map((request) => (
                 <li key={request.id} className="community-row">
                   <div>
                     <strong>{request.peer.displayName}</strong>
                     <p className="community-muted">
                       {request.direction === 'incoming'
-                        ? 'Would like to connect with you.'
-                        : 'Invitation sent. Waiting for their response.'}
+                        ? 'Would like to be your friend.'
+                        : 'Friend request sent. Waiting for their response.'}
                     </p>
                   </div>
-                  {request.direction === 'incoming' && (
+                  {request.direction === 'incoming' ? (
                     <div className="community-actions">
                       <button
                         type="button"
                         className="primary"
-                        onClick={() => { void acceptRequest(request); }}
+                        onClick={() => { void acceptFriendRequest(request.id, request.peer); }}
                         disabled={Boolean(busy)}
                       >
                         Accept
@@ -485,10 +738,22 @@ export function PeersPanel({ user }: { user: Viewer }) {
                       <button
                         type="button"
                         className="quiet"
-                        onClick={() => { void declineRequest(request); }}
+                        onClick={() => { void declineFriendRequest(request.id, request.peer); }}
                         disabled={Boolean(busy)}
                       >
                         Decline
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="community-actions">
+                      <span className="community-badge">Pending</span>
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => { void cancelFriendRequest(request.id); }}
+                        disabled={Boolean(busy)}
+                      >
+                        Cancel request
                       </button>
                     </div>
                   )}
@@ -500,19 +765,60 @@ export function PeersPanel({ user }: { user: Viewer }) {
       </div>
 
       <div className="community-card">
+        <h3>Your friends</h3>
+        <p className="community-muted">
+          Accepted friends can message you privately. Class discussions and class work stay with each class.
+        </p>
+        {peers.length === 0 ? (
+          <p className="community-muted">No friends yet. Find someone by exact username above.</p>
+        ) : (
+          <ul className="peers-plain-list">
+            {peers.map((peer) => (
+              <li key={peer.id} className="community-row">
+                <span>{peer.displayName}</span>
+                <div className="community-actions">
+                  {Number(peer.unreadCount) > 0 && (
+                    <span className="community-badge">{peer.unreadCount} new</span>
+                  )}
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => { void openPeer(peer); }}
+                    disabled={Boolean(busy) || threadLoading}
+                  >
+                    Message {peer.displayName}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="community-card">
         <h3>Messages</h3>
         {!selected ? (
-          <p className="community-muted">Choose a peer above to open your conversation.</p>
+          <p className="community-muted">Choose a friend above to open your conversation.</p>
         ) : (
           <>
             <div className="community-row">
               <h4>Conversation with {selected.displayName}</h4>
               <div className="community-actions">
+                {removingId !== selected.id && (
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => { setRemovingId(selected.id); setBlockingId(null); }}
+                    disabled={Boolean(busy)}
+                  >
+                    Remove friend
+                  </button>
+                )}
                 {blockingId !== selected.id && (
                   <button
                     type="button"
                     className="secondary"
-                    onClick={() => setBlockingId(selected.id)}
+                    onClick={() => { setBlockingId(selected.id); setRemovingId(null); }}
                     disabled={Boolean(busy)}
                   >
                     Block {selected.displayName}
@@ -521,8 +827,30 @@ export function PeersPanel({ user }: { user: Viewer }) {
               </div>
             </div>
 
+            {removingId === selected.id && (
+              <div className="community-row peers-confirm">
+                <p>
+                  Remove {selected.displayName} from your friends? Your conversation will close. They are not
+                  blocked; either of you can send a new friend request later.
+                </p>
+                <div className="community-actions">
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => { void removeFriend(selected); }}
+                    disabled={busy === 'unfriend'}
+                  >
+                    Yes, remove {selected.displayName}
+                  </button>
+                  <button type="button" className="quiet" onClick={() => setRemovingId(null)}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
             {blockingId === selected.id && (
-              <div className="community-row">
+              <div className="community-row peers-confirm">
                 <p>
                   Block {selected.displayName}? This removes your connection and stops messages and invitations both
                   ways.
@@ -639,7 +967,7 @@ export function PeersPanel({ user }: { user: Viewer }) {
         {blocks.length === 0 ? (
           <p className="community-muted">You have not blocked anyone.</p>
         ) : (
-          <ul>
+          <ul className="peers-plain-list">
             {blocks.map((blocked) => (
               <li key={blocked.id} className="community-row">
                 <span>{blocked.peer.displayName}</span>
@@ -660,7 +988,8 @@ export function PeersPanel({ user }: { user: Viewer }) {
       <div className="community-card">
         <h3>Class practice leaderboard</h3>
         <p className="community-muted">
-          Optional and private by default. Only classmates who opt in appear. Practice points are not grades.
+          Optional and private by default. It stays secondary to friends and conversation. Only classmates who opt in
+          appear. Practice points are not grades.
         </p>
         {classes.length === 0 ? (
           <p className="community-muted">You need an approved class to use the leaderboard.</p>

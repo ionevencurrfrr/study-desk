@@ -2,7 +2,7 @@
 
 Status: **backend implemented and integrated into the real server entry point**.
 This document describes the optional Web Push routes in `server/push.mjs`, their
-registration in `server/app.mjs`, and the single daily worker started by
+registration in `server/app.mjs`, and the single push worker started by
 `server/index.mjs`. The repository includes the frontend settings, manifest,
 icons and service worker. It still does **not** claim that a real iPhone received
 a notification, and it contains no deployment VAPID keys.
@@ -15,7 +15,7 @@ a notification, and it contains no deployment VAPID keys.
   Authentication, host/origin checks and CSRF for mutations come from
   `server/core.mjs`.
 - `startPushWorker(store, options?)` returns a `stop` function and runs an
-  optional daily digest. `server/index.mjs` starts **exactly one** worker after
+  optional daily digest and extra-help alerts. `server/index.mjs` starts **exactly one** worker after
   the HTTP listener is up and drains an in-flight tick before closing SQLite on
   `SIGINT`, `SIGTERM` or a server error.
 - Homework digests use the same permission-aware due-tomorrow source as in-app
@@ -23,6 +23,12 @@ a notification, and it contains no deployment VAPID keys.
   uses the role-scoped `overdueAttentionEntries()` in the same module.
 - `GET /api/push/attention` exposes authenticated, role-scoped counts/details;
   lockscreen payloads stay generic.
+- Extra-help alerts reuse the same worker, enrollment, session and preference
+  checks. The worker consumes `extraHelpNotifications(store, user, at)` from the
+  optional `server/extra-help.mjs` module when present, delivers independently
+  of the daily digest time inside 07:00–21:00 Eastern, and keeps lockscreens
+  generic. A missing module is treated as no eligible notices; it never starts a
+  second worker.
 - `GET /api/config` reports `capabilities.push: true` because the optional
   channel is installed, and a separate `capabilities.pushConfigured` boolean.
   Installed is not delivery. `GET /api/push/config.configured` remains the
@@ -181,16 +187,19 @@ no endpoint, key, user id or display name is returned.
     "homework": false,
     "overdue": false,
     "study": false,
+    "extraHelp": false,
     "time": "19:00",
     "timezone": "America/New_York"
   }
 }
 ```
 
-Defaults are **off** for `enabled`, `homework`, `overdue` and `study`. Default
-time is `19:00`. The timezone is fixed to `America/New_York` (the school
-timezone). A client that only sends `enabled: true` still receives nothing; the
-overdue channel is never enabled by default.
+Defaults are **off** for `enabled`, `homework`, `overdue`, `study` and
+`extraHelp`. Default time is `19:00`. The timezone is fixed to
+`America/New_York` (the school timezone). A client that only sends
+`enabled: true` still receives nothing; the overdue and extra-help channels are
+never enabled by default. `extraHelp` is available only to `student` and
+`teacher` accounts; parents receive `400` when trying to opt in.
 
 ### `PATCH /api/push/preferences`
 
@@ -203,12 +212,14 @@ supported field must be supplied.
   "homework": true,
   "overdue": true,
   "study": false,
+  "extraHelp": true,
   "time": "07:30",
   "timezone": "America/New_York"
 }
 ```
 
-- `enabled`, `homework`, `overdue`, `study`: booleans only.
+- `enabled`, `homework`, `overdue`, `study`, `extraHelp`: booleans only.
+- `extraHelp: true` is refused for roles other than student and teacher.
 - `time`: `HH:mm`, from `07:00` through `21:00` inclusive.
 - `timezone`: only `America/New_York`.
 - Response: `{ "item": { ...same shape as GET... } }`.
@@ -217,7 +228,8 @@ supported field must be supplied.
 
 Enabling a preference does not itself create a browser subscription. Conversely,
 a stored subscription is not enough to deliver: `enabled` plus at least one of
-`homework`/`overdue`/`study` must be true.
+`homework`/`overdue`/`study`/`extraHelp` must be true. `extraHelp` is independent
+of the daily digest and its `time`.
 
 ### `GET /api/push/attention`
 
@@ -445,22 +457,81 @@ one notification per device per America/New_York calendar day.
 - The transport is called once per device for the combined digest, never once
   per assignment or pupil.
 
+### Extra-help alerts
+
+Extra-help delivery is an optional second use of the same worker, not a second
+worker. It never changes the daily digest behavior above.
+
+- It requires `enabled: true`, `extraHelp: true`, a current subscription for the
+  exact enrolling session, and a current `student` or `teacher` account. Parents
+  do not use this channel.
+- The worker calls `extraHelpNotifications(store, user, at)` from
+  `server/extra-help.mjs` when that module is present. The domain export owns
+  role, verification, membership, ownership and class-access checks and returns
+  only currently eligible notices. If the module is absent or throws, no
+  extra-help alert is sent; in-app notices are unaffected.
+- Delivery is independent of `time` and the 30-minute digest window. Alerts may
+  be sent only from **07:00 through 21:00** Eastern (inclusive). A notice whose
+  `expiresAt` is not after the tick time is never sent, so a reminder cannot
+  arrive after its session starts.
+- Eligibility is re-read and the active session, role and current preference row
+  are rechecked immediately before each network send. Cancelling, rescheduling,
+  withdrawing, losing membership, signing out or opting out therefore stops the
+  send; a rescheduled session gets a new notice id/version and can produce a new
+  alert without resending the old one.
+- The lockscreen payload is generic and contains no student or teacher names,
+  class/course names, room numbers, RSVP counts or roster details:
+
+```json
+{
+  "title": "Extra help update",
+  "body": "Open StuddyBuddy for details.",
+  "kind": "extra-help",
+  "tag": "extra-help-<opaque hash>",
+  "url": "/",
+  "timestamp": "2026-12-04T20:30:00.000Z"
+}
+```
+
+- One alert is attempted per device per notice. The claim is keyed by
+  subscription id plus a hash of the notice id; the raw notice id and notice
+  text are not stored in the delivery row.
+- The bundled service worker recognises only the fixed `extra-help` kind. It
+  displays the fixed title/body above and accepts a payload tag only when it is
+  an opaque `[A-Za-z0-9_-]` value; anything else falls back to the shared
+  reminder tag. It never renders payload title/body text.
+- Send work is bounded per tick: at most 20 extra-help transport attempts and
+  100 candidate users by default. The cap is configurable only through the
+  worker option below. Digest sends keep their existing one-per-device-per-day
+  bound.
+- With no VAPID keys, the worker returns before consulting the extra-help source,
+  so there is **zero** external delivery and no claims are written.
+
 ### Dedupe, retries and cleanup
 
-Before any network call, the worker writes a durable `pushDeliveries` claim
-keyed by subscription id + local date. This is why:
+Before any network call, the worker writes a durable `pushDeliveries` claim.
+Digest claims are keyed by subscription id + local date; extra-help claims are
+keyed by subscription id + notice id hash. This is why:
 
 - a second tick, a worker restart, or a crash after the push service accepted a
-  request cannot send a duplicate digest that day;
-- a crash **before** the network call can lose that day's digest. This is
-  preferred over risking a duplicate lockscreen alert;
-- no failure is retried blindly the same day. A later day is a new digest.
+  request cannot send a duplicate digest that day or a duplicate extra-help alert
+  for the same notice;
+- a crash **before** the network call can lose that day's digest or that notice.
+  This is preferred over risking a duplicate lockscreen alert;
+- no failure is retried blindly the same day. A later day is a new digest; an
+  extra-help notice is not retried unless the domain later returns a distinct
+  notice id (for example after rescheduling).
 
 A successful 2xx response marks the claim `sent`. A 403 or 410 from the push
 service means the browser unsubscribed or the endpoint is invalid: that
 subscription and all of its claims are deleted immediately. Other failures are
 recorded as `failed` (or `failed-ambiguous` for the worker's bounded timeout) and
-the device is retained for a future day, not retried that day.
+the device is retained for a future digest, not retried for that digest day or
+that extra-help notice.
+
+Digest claims are pruned after 30 days. Extra-help claims are pruned after the
+notice expiry plus one day (falling back to seven days for a malformed expiry),
+or immediately when their subscription is deleted.
 
 Transport calls are attempted with a bounded timeout: `sendTimeoutMs` defaults
 to 10,000 ms and is clamped to 10–30,000 ms. The same value is passed to
@@ -469,11 +540,14 @@ one hour and a per-day `topic` lets the push service coalesce duplicates.
 
 ### Storage bounds
 
-- `pushPreferences`: one row per user, including the opt-in `overdue` flag.
+- `pushPreferences`: one row per user, including the opt-in `overdue` and
+  `extraHelp` flags.
 - `pushSubscriptions`: at most **5** rows per user. Each row stores the endpoint,
   validated keys, user id, hashed session id, endpoint hash and timestamps.
-- `pushDeliveries`: one claim per device per day, pruned after 30 days and
-  whenever its subscription is deleted. Claims contain no endpoint or content.
+- `pushDeliveries`: one digest claim per device per day and one extra-help claim
+  per device per eligible notice. Claims contain no endpoint, notice id, notice
+  text or other message content. They are pruned by the retention rules above
+  and whenever their subscription is deleted.
 
 ## Programmatic worker options
 
@@ -485,18 +559,20 @@ const stop = startPushWorker(store, {
   intervalMs: 60_000,  // 0 disables the interval; tests use runOnce()
   runOnStart: true,    // default; a no-op outside the window/dedupe
   sendTimeoutMs: 10_000,
+  maxExtraHelpSendsPerTick: 20,
+  extraHelpNotifications: async (store, user, at) => [],
   logger: { warn() {} }
 });
 ```
 
 `sendNotification` is a test/operations injection point. The default is
-`web-push`'s real `sendNotification`; tests pass a synthetic transport. `stop()`
-clears the interval and returns a bounded promise that drains an in-flight tick;
-`stop.drain()` exposes the same drain without setting the stopped flag when a
-caller only needs to wait. `stopTimeoutMs` defaults to 15,000 ms and is clamped
-to 10–30,000 ms; it bounds shutdown, it does not alter send/claim behavior.
-`stop.runOnce()` returns a summary for deterministic tests and `stop.status()`
-returns the last summary. Never point a test transport at a real push endpoint.
+`web-push`'s real `sendNotification`; tests pass a synthetic transport.
+`extraHelpNotifications` is also an injection point: when omitted the worker
+lazily imports `server/extra-help.mjs` and calls its real export; tests pass a
+synthetic source and never contact a provider. `maxExtraHelpSendsPerTick` is
+clamped to 1–50. `stop()` clears the interval and returns a bounded promise that
+drains an in-flight tick, including any in-flight extra-help send; there is still
+exactly one worker.
 
 ## Delivery limitations and non-claims
 
@@ -554,7 +630,19 @@ cleanup, bounded timeouts and log secrecy. Role tests cover student-only tasks,
 approved linked-child class work for parents, own-class approved pupils for
 verified teachers, completed/submitted suppression, removed memberships,
 revoked links, pre-enrollment assignments, other-family/other-class exclusion,
-the opt-in `overdue` default, and one combined digest.
+the opt-in `overdue` default, and one combined digest. Extra-help coverage uses
+a synthetic domain source and transport: default-off and parent-role refusal,
+student/teacher opt-in, independence from the digest time, 07:00–21:00 window,
+notice expiry, source/preference/session/role/membership revalidation before
+each send, rescheduled notice versions, per-device/per-notice dedupe across ticks
+and restarts, generic payload privacy, bounded attempts, ambiguous-send
+non-retry, 403/410 cleanup, drain of an in-flight extra-help send, and zero
+source/transport work without VAPID keys. Frontend tests cover the extra-help
+preference in normalization, subscribe/save paths, opt-in/on-state logic,
+role-specific visibility, and the bundled service worker's generic extra-help
+title/body and tag sanitization. A conditional test consumes the real
+`extraHelpNotifications` export when `server/extra-help.mjs` exists; it is
+skipped in a checkout without that sibling module.
 
 The integration suite composes the real `createCommunityApp`, checks the push
 routes are mounted ahead of the 404, verifies public config and session/CSRF

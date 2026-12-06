@@ -6,7 +6,7 @@ export const PUSH_TIME_MAX='21:00';
 export const PUSH_TIME_LABEL='7:00 AM–9:00 PM Eastern Time';
 
 export interface PushConfig{configured:boolean;publicKey:string;notice?:string}
-export interface PushPreferences{enabled:boolean;homework:boolean;study:boolean;overdue:boolean;time:string;timezone:string}
+export interface PushPreferences{enabled:boolean;homework:boolean;study:boolean;overdue:boolean;extraHelp:boolean;time:string;timezone:string}
 export interface PushPreferencesResponse{item:PushPreferences}
 export type PushSupport={supported:true}|{supported:false;reason:'insecure'|'browser'};
 
@@ -68,6 +68,7 @@ function normalizePreferences(item:Partial<PushPreferences>|undefined):PushPrefe
   homework:item?.homework===true,
   study:item?.study===true,
   overdue:item?.overdue===true,
+  extraHelp:item?.extraHelp===true,
   time:typeof item?.time==='string'?item.time:'19:00',
   timezone:EASTERN_TIME_ZONE
  };

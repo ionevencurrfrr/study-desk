@@ -70,9 +70,33 @@ describe('push payloads',()=>{
  });
  it('uses only a known generic kind, never a payload body, when building the message',async()=>{
   const worker=loadWorker();
-  const call=await worker.push({kind:'homework',title:'Private title',body:'Private body'});
+  const call=await worker.push({kind:'homework',title:'Private title',body:'Private body',tag:'student-private-tag'});
   expect(call?.[1].body).toMatch(/homework reminder/i);
   expect(call?.[1].body).not.toContain('Private');
+  expect(call?.[1].tag).toBe('studdybuddy-reminder');
+ });
+ it('shows generic extra-help copy and an opaque tag without private details',async()=>{
+  const worker=loadWorker();
+  const call=await worker.push({
+   kind:'extra-help',
+   title:'Private Biology extra help',
+   body:'Room 204 with Ms. Teacher. RSVP list attached.',
+   tag:'extra-help-0123456789abcdef01234567',
+   url:'/'
+  });
+  expect(call?.[0]).toBe('Extra help update');
+  expect(call?.[1].body).toBe('Open StuddyBuddy for details.');
+  expect(call?.[1].tag).toBe('extra-help-0123456789abcdef01234567');
+  const serialized=JSON.stringify(call);
+  expect(serialized).not.toContain('Private Biology');
+  expect(serialized).not.toContain('Room 204');
+  expect(serialized).not.toContain('RSVP');
+ });
+ it('never trusts a private or malformed push tag',async()=>{
+  const worker=loadWorker();
+  const call=await worker.push({kind:'extra-help',tag:'Private Student Name',body:'Private body'});
+  expect(call?.[1].tag).toBe('studdybuddy-reminder');
+  expect(JSON.stringify(call)).not.toContain('Private Student Name');
  });
  it('falls back to a generic reminder when the push body is missing or malformed',async()=>{
   const worker=loadWorker();

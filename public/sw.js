@@ -1,8 +1,10 @@
 'use strict';
 
 const NOTIFICATION_TITLE='StuddyBuddy';
+const EXTRA_HELP_TITLE='Extra help update';
 const GENERIC_STUDY_BODY='A study reminder is ready. Open StuddyBuddy to see what’s next.';
 const GENERIC_HOMEWORK_BODY='A homework reminder is ready. Open StuddyBuddy to see what’s next.';
+const GENERIC_EXTRA_HELP_BODY='Open StuddyBuddy for details.';
 
 function safePath(value){
  if(typeof value!=='string'||!value.trim())return '/';
@@ -13,10 +15,20 @@ function safePath(value){
  return `${parsed.pathname||'/'}${parsed.search}${parsed.hash}`;
 }
 
+function titleFor(data){
+ return data&&data.kind==='extra-help'?EXTRA_HELP_TITLE:NOTIFICATION_TITLE;
+}
+
 function bodyFor(data){
  if(data&&data.kind==='homework')return GENERIC_HOMEWORK_BODY;
- if(data&&data.kind==='study')return GENERIC_STUDY_BODY;
+ if(data&&data.kind==='extra-help')return GENERIC_EXTRA_HELP_BODY;
  return GENERIC_STUDY_BODY;
+}
+
+function tagFor(data){
+ if(!data||data.kind!=='extra-help')return 'studdybuddy-reminder';
+ const tag=data.tag;
+ return typeof tag==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(tag)?tag:'studdybuddy-reminder';
 }
 
 self.addEventListener('push',event=>{
@@ -27,14 +39,14 @@ self.addEventListener('push',event=>{
  }catch{data={};}
  const options={
   body:bodyFor(data),
-  tag:'studdybuddy-reminder',
+  tag:tagFor(data),
   renotify:false,
   requireInteraction:false,
   icon:'/icons/icon-192.png',
   badge:'/icons/badge-72.png',
   data:{url:safePath(data.url)}
  };
- event.waitUntil(self.registration.showNotification(NOTIFICATION_TITLE,options));
+ event.waitUntil(self.registration.showNotification(titleFor(data),options));
 });
 
 self.addEventListener('notificationclick',event=>{

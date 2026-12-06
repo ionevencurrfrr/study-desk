@@ -211,7 +211,7 @@ const NAV = {
   homework:/^(Homework|Assignments)$/i,
   sets:/^Study sets$/i,
   schedule:/^(Now\s*&\s*next|Now \/ Next|Schedule)$/i,
-  peers:/^(Study buddies|Peers)$/i,
+  peers:/^(Friends|Study buddies|Peers)$/i,
   family:/^(Family( access)?|Family homework)$/i,
   admin:/^(School overview|School admin|Admin( overview)?|School)$/i,
   progress:/^(Class progress|Progress)$/i,

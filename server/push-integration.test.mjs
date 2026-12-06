@@ -159,6 +159,7 @@ test('push defaults, session auth and CSRF work through the real HTTP surface', 
     homework: false,
     overdue: false,
     study: false,
+    extraHelp: false,
     time: '19:00',
     timezone: 'America/New_York'
   });

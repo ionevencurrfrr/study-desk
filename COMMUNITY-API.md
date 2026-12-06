@@ -12,7 +12,7 @@ Node 26 ESM with built-in HTTP, cryptography and SQLite. `server/app.mjs` compos
 
 Accounts have one primary student/teacher/parent/admin role and approved status. Roles are not proof of school identity; staff verification and family relationship review are administrative processes. Class membership is separately approved and checked on every request. Campus selection does not grant membership.
 
-`access.mjs` centralizes class/member/parent checks. `social.mjs` checks mutual current classmates and blocks. `study.mjs` revalidates current peer/class/family relationships for sharing; copies of already-downloaded material cannot be recalled. Guardian visibility never implies access to a child's private notes or messages.
+`access.mjs` centralizes class/member/parent checks. `social.mjs` checks mutual same-campus approved-student friendships and blocks; friends may be in different classes, while classroom content still requires class membership. `study.mjs` revalidates current peer/class/family relationships for sharing; copies of already-downloaded material cannot be recalled. Guardian visibility never implies access to a child's private notes or messages.
 
 ## Domains
 

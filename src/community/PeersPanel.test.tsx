@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PeersPanel } from './PeersPanel';
 import type { Viewer } from './api';
@@ -53,14 +53,240 @@ function baseRoutes(overrides: Record<string, Handler> = {}) {
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 const riley = { id: 'u-riley', displayName: 'Riley Chen' };
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  delete (navigator as unknown as { geolocation?: unknown }).geolocation;
 });
 
 describe('PeersPanel', () => {
+  it('finds a friend by exact username and sends a request from the preview', async () => {
+    const geolocationRead = vi.fn();
+    const watchPosition = vi.fn();
+    const getCurrentPosition = vi.fn();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      get: () => {
+        geolocationRead();
+        return { watchPosition, getCurrentPosition };
+      }
+    });
+
+    const { calls } = installFetch(baseRoutes({
+      'GET /api/peers/lookup?username=riley.chen': () => ({
+        body: {
+          item: { ...riley, relationship: 'none', requestId: null }
+        }
+      }),
+      'POST /api/peers/invites': () => ({
+        body: {
+          item: {
+            id: 'conn-1',
+            status: 'pending',
+            direction: 'outgoing',
+            createdAt: '2026-09-02T12:00:00.000Z',
+            peer: riley
+          }
+        }
+      })
+    }));
+
+    const user = userEvent.setup();
+    render(<PeersPanel user={viewer} />);
+
+    expect(await screen.findByRole('heading', { name: 'Friends' })).toBeInTheDocument();
+    expect(screen.queryByText(/There is no student search/)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Find a friend by exact username'), 'riley.chen');
+    await user.click(screen.getByRole('button', { name: 'Find friend' }));
+
+    const result = await screen.findByRole('region', { name: 'Friend search result' });
+    expect(await within(result).findByText('Riley Chen')).toBeInTheDocument();
+    expect(within(result).getByText('Not connected yet.')).toBeInTheDocument();
+    // The preview is a relationship state, not live presence or school data.
+    expect(within(result).queryByText(/online|last seen|period \d|room \d|biology|chemistry/i)).not.toBeInTheDocument();
+
+    await user.click(within(result).getByRole('button', { name: 'Send friend request' }));
+
+    expect(await screen.findByText('Friend request sent to Riley Chen.')).toBeInTheDocument();
+    expect(within(result).getByText(/Friend request pending/)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Cancel request' })).toHaveLength(2);
+    expect(screen.getByText('Friend request sent. Waiting for their response.')).toBeInTheDocument();
+    expect(calls).toContainEqual({
+      url: '/api/peers/invites',
+      method: 'POST',
+      body: { username: 'riley.chen' }
+    });
+    expect(geolocationRead).not.toHaveBeenCalled();
+    expect(watchPosition).not.toHaveBeenCalled();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it('accepts an incoming friend request from the search result and opens the friend list', async () => {
+    const { calls } = installFetch(baseRoutes({
+      'GET /api/peers/lookup?username=ana.lee': () => ({
+        body: {
+          item: { ...riley, relationship: 'incoming', requestId: 'req-search' }
+        }
+      }),
+      'POST /api/peers/requests/req-search/accept': () => ({ body: { item: riley } })
+    }));
+
+    const user = userEvent.setup();
+    render(<PeersPanel user={{ ...viewer, username: 'ben.park', displayName: 'Ben Park', id: 'u-ben' }} />);
+    await screen.findByRole('heading', { name: 'Friends' });
+    await user.type(screen.getByLabelText('Find a friend by exact username'), 'ana.lee');
+    await user.click(screen.getByRole('button', { name: 'Find friend' }));
+
+    const result = await screen.findByRole('region', { name: 'Friend search result' });
+    expect(within(result).getByText(/Riley Chen sent you a friend request/)).toBeInTheDocument();
+    await user.click(within(result).getByRole('button', { name: 'Accept friend request' }));
+
+    expect(await screen.findByText(/You are now connected with Riley Chen/)).toBeInTheDocument();
+    expect(within(result).getByText("You're friends. Your conversation is private.")).toBeInTheDocument();
+    expect(within(result).getByRole('button', { name: 'Message Riley Chen' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Message Riley Chen' })).toHaveLength(2);
+    expect(calls).toContainEqual({
+      url: '/api/peers/requests/req-search/accept',
+      method: 'POST',
+      body: {}
+    });
+  });
+
+  it('cancels an outgoing request from the preview without implying a decline', async () => {
+    const { calls } = installFetch(baseRoutes({
+      'GET /api/peers/lookup?username=riley.chen': () => ({
+        body: {
+          item: { ...riley, relationship: 'outgoing', requestId: 'req-9' }
+        }
+      }),
+      'GET /api/peers/requests': () => ({
+        body: {
+          items: [{
+            id: 'req-9',
+            status: 'pending',
+            direction: 'outgoing',
+            createdAt: '2026-09-01T12:00:00.000Z',
+            peer: riley
+          }]
+        }
+      }),
+      'DELETE /api/peers/requests/req-9': () => ({ body: { item: { id: 'req-9', cancelled: true } } })
+    }));
+
+    const user = userEvent.setup();
+    render(<PeersPanel user={viewer} />);
+    await screen.findByRole('heading', { name: 'Friends' });
+    await user.type(screen.getByLabelText('Find a friend by exact username'), 'riley.chen');
+    await user.click(screen.getByRole('button', { name: 'Find friend' }));
+
+    const result = await screen.findByRole('region', { name: 'Friend search result' });
+    await within(result).findByText('Riley Chen');
+    await user.click(within(result).getByRole('button', { name: 'Cancel request' }));
+
+    expect(await screen.findByText('Friend request cancelled.')).toBeInTheDocument();
+    expect(within(result).getByText('Not connected yet.')).toBeInTheDocument();
+    expect(screen.queryByText('Friend request sent. Waiting for their response.')).not.toBeInTheDocument();
+    expect(calls).toContainEqual({
+      url: '/api/peers/requests/req-9',
+      method: 'DELETE',
+      body: undefined
+    });
+  });
+
+  it('drops stale lookup results when the query changes and a late response arrives', async () => {
+    let resolveLate: ((value: RouteResult) => void) | null = null;
+    const firstLookup = new Promise<RouteResult>((resolve) => { resolveLate = resolve; });
+
+    const { calls } = installFetch(baseRoutes({
+      'GET /api/peers/lookup?username=ana.first': () => firstLookup,
+      'GET /api/peers/lookup?username=riley.chen': () => ({
+        body: { item: { ...riley, relationship: 'none', requestId: null } }
+      })
+    }));
+
+    const user = userEvent.setup();
+    render(<PeersPanel user={viewer} />);
+    await screen.findByRole('heading', { name: 'Friends' });
+    const input = screen.getByLabelText('Find a friend by exact username');
+
+    await user.type(input, 'ana.first');
+    await user.click(screen.getByRole('button', { name: 'Find friend' }));
+    await waitFor(() => expect(resolveLate).toBeTypeOf('function'));
+
+    await user.clear(input);
+    await user.type(input, 'riley.chen');
+    expect(screen.queryByRole('region', { name: 'Friend search result' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Find friend' }));
+
+    const result = await screen.findByRole('region', { name: 'Friend search result' });
+    expect(await within(result).findByText('Riley Chen')).toBeInTheDocument();
+    expect(calls.filter((call) => call.url.startsWith('/api/peers/lookup'))).toHaveLength(2);
+
+    resolveLate!({
+      body: { item: { id: 'u-late', displayName: 'Ana First', relationship: 'none', requestId: null } }
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('Ana First')).not.toBeInTheDocument();
+    });
+    expect(within(result).getByText('Riley Chen')).toBeInTheDocument();
+
+    // Editing the query clears the preview immediately, before another search.
+    await user.type(input, 'x');
+    expect(screen.queryByRole('region', { name: 'Friend search result' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Riley Chen')).not.toBeInTheDocument();
+  });
+
+  it('clears a pending lookup when the signed-in account changes', async () => {
+    const pending = deferred<RouteResult>();
+    installFetch(baseRoutes({
+      'GET /api/peers/lookup?username=riley.chen': () => pending.promise
+    }));
+
+    const user = userEvent.setup();
+    const { rerender } = render(<PeersPanel user={viewer} />);
+    await screen.findByRole('heading', { name: 'Friends' });
+    await user.type(screen.getByLabelText('Find a friend by exact username'), 'riley.chen');
+    await user.click(screen.getByRole('button', { name: 'Find friend' }));
+
+    rerender(<PeersPanel user={{ ...viewer, id: 'u-ben', username: 'ben.park', displayName: 'Ben Park' }} />);
+    pending.resolve({
+      body: { item: { ...riley, relationship: 'none', requestId: null } }
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByText('Riley Chen')).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Friend search result' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByLabelText('Find a friend by exact username')).toHaveValue('');
+  });
+
+  it('shows a neutral empty result for unknown, blocked or ineligible usernames', async () => {
+    installFetch(baseRoutes({
+      'GET /api/peers/lookup?username=hidden.account': () => ({ body: { item: null } })
+    }));
+
+    const user = userEvent.setup();
+    render(<PeersPanel user={viewer} />);
+    await screen.findByRole('heading', { name: 'Friends' });
+    await user.type(screen.getByLabelText('Find a friend by exact username'), 'hidden.account');
+    await user.click(screen.getByRole('button', { name: 'Find friend' }));
+
+    const result = await screen.findByRole('region', { name: 'Friend search result' });
+    expect(within(result).getByText(/No eligible student found for that exact username/)).toBeInTheDocument();
+    expect(within(result).queryByRole('button', { name: /Send friend request|Accept|Decline|Message/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(result.textContent).not.toMatch(/blocked|unverified|wrong campus|does not exist/i);
+  });
+
   it('loads requests and accepts a classmate through the real route', async () => {
     let accepted = false;
     const { calls } = installFetch(baseRoutes({
@@ -87,8 +313,7 @@ describe('PeersPanel', () => {
     const user = userEvent.setup();
     render(<PeersPanel user={viewer} />);
 
-    expect(await screen.findByRole('heading', { name: 'Peers and practice' })).toBeInTheDocument();
-    expect(screen.getByText(/There is no student search/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Friends' })).toBeInTheDocument();
     expect(await screen.findByText('Riley Chen')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Accept' }));
@@ -101,37 +326,6 @@ describe('PeersPanel', () => {
     });
     expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Message Riley Chen' })).toBeInTheDocument();
-  });
-
-  it('invites by exact username and reports the result honestly', async () => {
-    const { calls } = installFetch(baseRoutes({
-      'POST /api/peers/invites': () => ({
-        body: {
-          item: {
-            id: 'conn-1',
-            status: 'pending',
-            direction: 'outgoing',
-            createdAt: '2026-09-02T12:00:00.000Z',
-            peer: riley
-          }
-        }
-      })
-    }));
-
-    const user = userEvent.setup();
-    render(<PeersPanel user={viewer} />);
-    await screen.findByRole('heading', { name: 'Peers and practice' });
-
-    await user.type(screen.getByLabelText("Classmate's exact username"), 'riley.chen');
-    await user.click(screen.getByRole('button', { name: 'Send invitation' }));
-
-    expect(await screen.findByText('Invitation sent to Riley Chen. They can accept when they are ready.')).toBeInTheDocument();
-    expect(calls).toContainEqual({
-      url: '/api/peers/invites',
-      method: 'POST',
-      body: { username: 'riley.chen' }
-    });
-    expect(screen.getByText('Invitation sent. Waiting for their response.')).toBeInTheDocument();
   });
 
   it('opens a conversation, marks it read and sends a message', async () => {
@@ -183,6 +377,36 @@ describe('PeersPanel', () => {
       body: { body: 'Yes, after dinner.' }
     });
     expect(screen.getByText('Message sent.')).toBeInTheDocument();
+  });
+
+  it('removes a friend after confirmation without blocking them', async () => {
+    const { calls } = installFetch(baseRoutes({
+      'GET /api/peers': () => ({ body: { items: [{ ...riley, unreadCount: 0 }] } }),
+      'GET /api/messages/u-riley': () => ({
+        body: { items: [], nextCursor: null, peer: riley }
+      }),
+      'DELETE /api/peers/connections/u-riley': () => ({
+        body: { item: { id: 'u-riley', removed: true } }
+      })
+    }));
+
+    const user = userEvent.setup();
+    render(<PeersPanel user={viewer} />);
+    await user.click(await screen.findByRole('button', { name: 'Message Riley Chen' }));
+    await screen.findByText('No messages yet. You can start when you are both ready.');
+
+    await user.click(screen.getByRole('button', { name: 'Remove friend' }));
+    expect(screen.getByText(/They are not blocked/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Yes, remove Riley Chen' }));
+
+    expect(await screen.findByText(/Riley Chen removed from your friends/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Message Riley Chen' })).not.toBeInTheDocument();
+    expect(screen.getByText('No friends yet. Find someone by exact username above.')).toBeInTheDocument();
+    expect(calls).toContainEqual({
+      url: '/api/peers/connections/u-riley',
+      method: 'DELETE',
+      body: undefined
+    });
   });
 
   it('reports one message and blocks the peer after confirmation', async () => {
@@ -313,7 +537,7 @@ describe('PeersPanel', () => {
       }),
       'POST /api/peers/requests/req-2/accept': () => ({
         status: 403,
-        body: { error: 'That invitation cannot be accepted. You need a current class in common.' }
+        body: { error: 'That friend request cannot be accepted. You both need verified, approved accounts at the same school.' }
       })
     }));
 
@@ -322,7 +546,7 @@ describe('PeersPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Accept' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'That invitation cannot be accepted. You need a current class in common.'
+      'That friend request cannot be accepted. You both need verified, approved accounts at the same school.'
     );
     expect(screen.queryByText(/You are now connected/)).not.toBeInTheDocument();
   });
@@ -330,7 +554,7 @@ describe('PeersPanel', () => {
   it('does not request peer data for an adult account', async () => {
     const { fetchMock } = installFetch({});
     render(<PeersPanel user={{ ...viewer, role: 'teacher' }} />);
-    expect(screen.getByText(/Peer messaging is for approved students/)).toBeInTheDocument();
+    expect(screen.getByText(/Friend requests and messaging are for approved students/)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

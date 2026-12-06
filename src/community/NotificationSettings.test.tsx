@@ -24,7 +24,7 @@ function restoreWindow(){
 }
 
 function defaults(overrides:Partial<PushPreferences>={}):PushPreferences{
- return {enabled:false,homework:true,study:true,overdue:false,time:'16:00',timezone:EASTERN_TIME_ZONE,...overrides};
+ return {enabled:false,homework:true,study:true,overdue:false,extraHelp:false,time:'16:00',timezone:EASTERN_TIME_ZONE,...overrides};
 }
 
 const subscription={
@@ -145,7 +145,7 @@ it('requests permission from the explicit button, registers the worker, subscrib
  expect(browser.serviceWorker.register).toHaveBeenCalledWith('/sw.js',{scope:'/'});
  expect(browser.manager.subscribe).toHaveBeenCalledWith({userVisibleOnly:true,applicationServerKey:new Uint8Array([1,2,3])});
  expect(api).toHaveBeenCalledWith('/push/subscriptions',subscription.toJSON());
- expect(api).toHaveBeenCalledWith('/push/preferences',{enabled:true,homework:true,study:true,overdue:false,time:'16:00',timezone:EASTERN_TIME_ZONE},'PATCH');
+ expect(api).toHaveBeenCalledWith('/push/preferences',{enabled:true,homework:true,study:true,overdue:false,extraHelp:false,time:'16:00',timezone:EASTERN_TIME_ZONE},'PATCH');
  expect(screen.getByText(/signing out stops server delivery for this sign-in/i)).toBeInTheDocument();
  expect(screen.getByText(/cannot prove delivery/i)).toBeInTheDocument();
 });
@@ -207,7 +207,42 @@ it('keeps overdue reminders off by default and submits the changed preference in
  fireEvent.click(overdue);
  fireEvent.click(screen.getByRole('button',{name:'Save reminder choices'}));
  expect(await screen.findByText(/reminder choices saved/i)).toBeInTheDocument();
- await waitFor(()=>expect(api).toHaveBeenCalledWith('/push/preferences',{enabled:true,homework:true,study:true,overdue:true,time:'16:00',timezone:EASTERN_TIME_ZONE},'PATCH'));
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('/push/preferences',{enabled:true,homework:true,study:true,overdue:true,extraHelp:false,time:'16:00',timezone:EASTERN_TIME_ZONE},'PATCH'));
+});
+
+it('offers a clear extra-help opt-in only to student and teacher roles',async()=>{
+ installBrowser({permission:'granted',existingSubscription:true,preferences:defaults({enabled:true,extraHelp:false})});
+ const view=render(<NotificationSettings role="student"/>);
+ const studentBox=await screen.findByLabelText('Extra help updates');
+ expect(studentBox).not.toBeChecked();
+ expect(screen.getByText(/separately from the daily digest time/i)).toBeInTheDocument();
+ view.rerender(<NotificationSettings role="parent"/>);
+ expect(screen.queryByLabelText('Extra help updates')).not.toBeInTheDocument();
+ view.rerender(<NotificationSettings role="teacher"/>);
+ expect(screen.getByLabelText('Extra help updates')).toBeInTheDocument();
+});
+
+it('treats extra-help opt-in as a reminder type for on-state and saving',async()=>{
+ installBrowser({permission:'granted',existingSubscription:true,preferences:defaults({enabled:true,homework:false,study:false,overdue:false,extraHelp:false})});
+ render(<NotificationSettings role="student"/>);
+ expect(await screen.findByText(/choose at least one reminder type/i)).toBeInTheDocument();
+ expect(screen.queryByText('On for this browser')).not.toBeInTheDocument();
+
+ fireEvent.click(screen.getByLabelText('Extra help updates'));
+ expect(screen.queryByText('On for this browser')).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Save reminder choices'}));
+ expect(await screen.findByText('On for this browser')).toBeInTheDocument();
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('/push/preferences',{enabled:true,homework:false,study:false,overdue:false,extraHelp:true,time:'16:00',timezone:EASTERN_TIME_ZONE},'PATCH'));
+});
+
+it('includes an already-saved extra-help opt-in when turning on this browser',async()=>{
+ installBrowser({permission:'default',preferences:defaults({enabled:false,homework:false,study:false,overdue:false,extraHelp:true})});
+ render(<NotificationSettings role="student"/>);
+ const button=await screen.findByRole('button',{name:'Turn on notifications'});
+ expect(button).toBeEnabled();
+ fireEvent.click(button);
+ expect(await screen.findByText('On for this browser')).toBeInTheDocument();
+ expect(api).toHaveBeenCalledWith('/push/preferences',{enabled:true,homework:false,study:false,overdue:false,extraHelp:true,time:'16:00',timezone:EASTERN_TIME_ZONE},'PATCH');
 });
 
 it('validates the 07:00–21:00 Eastern window before saving reminder choices',async()=>{
@@ -223,7 +258,7 @@ it('validates the 07:00–21:00 Eastern window before saving reminder choices',a
  fireEvent.click(screen.getByLabelText(/Study reminder/i));
  fireEvent.click(screen.getByRole('button',{name:'Save reminder choices'}));
  expect(await screen.findByText(/reminder choices saved/i)).toBeInTheDocument();
- await waitFor(()=>expect(api).toHaveBeenCalledWith('/push/preferences',{enabled:true,homework:true,study:false,overdue:false,time:'20:30',timezone:EASTERN_TIME_ZONE},'PATCH'));
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('/push/preferences',{enabled:true,homework:true,study:false,overdue:false,extraHelp:false,time:'20:30',timezone:EASTERN_TIME_ZONE},'PATCH'));
 });
 
 function installBrowserQuery(key:'requestPermission'){

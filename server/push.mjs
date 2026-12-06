@@ -44,6 +44,12 @@ export const MAX_PUSH_SUBSCRIPTIONS_PER_USER = 5;
 export const PUSH_DIGEST_WINDOW_MINUTES = 30;
 export const DEFAULT_PUSH_SEND_TIMEOUT_MS = 10_000;
 export const DEFAULT_PUSH_INTERVAL_MS = 60_000;
+export const DEFAULT_MAX_EXTRA_HELP_SENDS_PER_TICK = 20;
+export const MAX_EXTRA_HELP_USERS_PER_TICK = 100;
+export const EXTRA_HELP_KINDS = new Set(['published', 'changed', 'cancelled', 'rsvp', 'reminder']);
+
+const EXTRA_HELP_ROLES = new Set(['student', 'teacher']);
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const ALLOWED_ENDPOINT_HOSTS = new Set([
   'web.push.apple.com',
@@ -53,6 +59,8 @@ const ALLOWED_ENDPOINT_HOSTS = new Set([
 const MAX_ENDPOINT_LENGTH = 2048;
 const MAX_QUERY_LENGTH = 1024;
 const DELIVERY_RETENTION_DAYS = 30;
+const EXTRA_HELP_CLAIM_RETENTION_DAYS = 7;
+const EXTRA_HELP_CLAIM_GRACE_MS = DAY_MS;
 const DIGEST_TTL_SECONDS = 3600;
 const PUBLIC_KEY_PATTERN = /^[A-Za-z0-9_-]{87}$/;
 const PRIVATE_KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -292,6 +300,7 @@ function defaultPreferences(userId) {
     homework: false,
     overdue: false,
     study: false,
+    extraHelp: false,
     time: PUSH_DEFAULT_TIME,
     timezone: PUSH_TIMEZONE,
     updatedAt: null,
@@ -311,6 +320,7 @@ function preferencesFor(store, userId) {
     merged.time = defaults.time;
   }
   if (merged.timezone !== PUSH_TIMEZONE) merged.timezone = PUSH_TIMEZONE;
+  merged.extraHelp = merged.extraHelp === true;
   return merged;
 }
 
@@ -320,6 +330,7 @@ function preferencesView(preferences) {
     homework: Boolean(preferences.homework),
     overdue: Boolean(preferences.overdue),
     study: Boolean(preferences.study),
+    extraHelp: Boolean(preferences.extraHelp),
     time: preferences.time,
     timezone: preferences.timezone
   };
@@ -404,11 +415,21 @@ function removeSubscription(store, subscription) {
   store.delete('pushSubscriptions', subscription.id);
 }
 
-function pruneDeliveries(store, localDate) {
+function pruneDeliveries(store, localDate, at = new Date()) {
   const cutoff = addDays(localDate, -DELIVERY_RETENTION_DAYS);
+  const extraCutoff = addDays(localDate, -EXTRA_HELP_CLAIM_RETENTION_DAYS);
+  const extraExpiryCutoff = at.getTime() - EXTRA_HELP_CLAIM_GRACE_MS;
   for (const delivery of store.list('pushDeliveries')) {
-    const expired = typeof delivery.date !== 'string' || delivery.date < cutoff;
     const orphaned = !store.get('pushSubscriptions', delivery.subscriptionId);
+    let expired;
+    if (delivery.channel === 'extra-help') {
+      const expiresAt = Date.parse(delivery.expiresAt);
+      expired = Number.isFinite(expiresAt)
+        ? expiresAt < extraExpiryCutoff
+        : typeof delivery.date !== 'string' || delivery.date < extraCutoff;
+    } else {
+      expired = typeof delivery.date !== 'string' || delivery.date < cutoff;
+    }
     if (expired || orphaned) store.delete('pushDeliveries', delivery.id);
   }
 }
@@ -446,11 +467,14 @@ export function registerPush(router, options = {}) {
   router.patch('/api/push/preferences', ({ store, user, body }) => {
     const patch = {};
     let changed = false;
-    for (const key of ['enabled', 'homework', 'overdue', 'study']) {
+    for (const key of ['enabled', 'homework', 'overdue', 'study', 'extraHelp']) {
       if (!Object.hasOwn(body ?? {}, key)) continue;
       if (typeof body[key] !== 'boolean') throw fail(400, `${key} must be true or false.`);
       patch[key] = body[key];
       changed = true;
+    }
+    if (patch.extraHelp === true && !EXTRA_HELP_ROLES.has(user.role)) {
+      throw fail(400, 'Extra help reminders are only available to student and teacher accounts.');
     }
     if (Object.hasOwn(body ?? {}, 'time')) {
       const value = str(body.time, 5);
@@ -561,6 +585,123 @@ export function registerPush(router, options = {}) {
     // Never reveal whether an endpoint belongs to somebody else.
     return { ok: true };
   });
+}
+
+// -------------------------------------------------------------- extra help
+
+/**
+ * The extra-help domain module is owned by a sibling feature. It may not exist
+ * in every checkout, so the worker resolves it lazily and treats a missing or
+ * broken module exactly like "no eligible notices": in-app notices still work,
+ * and no provider is contacted. Tests inject `extraHelpNotifications` instead.
+ */
+let realExtraHelpSourcePromise = null;
+function loadRealExtraHelpSource() {
+  if (!realExtraHelpSourcePromise) {
+    realExtraHelpSourcePromise = import('./extra-help.mjs')
+      .then((module) => (
+        typeof module.extraHelpNotifications === 'function'
+          ? module.extraHelpNotifications
+          : null
+      ))
+      .catch(() => null);
+  }
+  return realExtraHelpSourcePromise;
+}
+
+function resolveExtraHelpSource(options) {
+  if (Object.hasOwn(options, 'extraHelpNotifications')) {
+    const source = options.extraHelpNotifications;
+    if (source === null || source === false) return null;
+    if (typeof source !== 'function') {
+      throw new Error('extraHelpNotifications must be a function.');
+    }
+    return source;
+  }
+  return async (store, user, at) => {
+    const source = await loadRealExtraHelpSource();
+    if (!source) return [];
+    return source(store, user, at);
+  };
+}
+
+async function readExtraHelpNotices(source, store, user, at) {
+  if (!source) return [];
+  const result = await source(store, user, at);
+  return Array.isArray(result) ? result : [];
+}
+
+function validNoticeTime(value, at) {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && parsed <= at.getTime();
+}
+
+function eligibleExtraHelpNotice(notice, at) {
+  if (!notice || typeof notice !== 'object') return false;
+  if (typeof notice.id !== 'string' || !notice.id || notice.id.length > 256) return false;
+  if (!EXTRA_HELP_KINDS.has(notice.kind)) return false;
+  const expiresAt = Date.parse(notice.expiresAt);
+  if (!Number.isFinite(expiresAt) || expiresAt <= at.getTime()) return false;
+  if (typeof notice.createdAt !== 'string' || !validNoticeTime(notice.createdAt, at)) return false;
+  return true;
+}
+
+function uniqueEligibleExtraHelpNotices(notices, at) {
+  const seen = new Set();
+  const eligible = [];
+  for (const notice of notices) {
+    if (!eligibleExtraHelpNotice(notice, at)) continue;
+    if (seen.has(notice.id)) continue;
+    seen.add(notice.id);
+    eligible.push(notice);
+  }
+  return eligible;
+}
+
+function extraHelpPreferenceEligible(store, userId) {
+  const user = store.get('users', userId);
+  if (!user || !EXTRA_HELP_ROLES.has(user.role)) return false;
+  const preference = store.get('pushPreferences', userId);
+  return preference?.enabled === true && preference.extraHelp === true;
+}
+
+function extraHelpClaimId(subscriptionId, noticeId) {
+  const digest = createHash('sha256')
+    .update(`${subscriptionId}\u0000${noticeId}`)
+    .digest('hex');
+  return `extra-help:${digest}`;
+}
+
+function extraHelpTag(noticeId) {
+  return `extra-help-${createHash('sha256').update(noticeId).digest('hex').slice(0, 24)}`;
+}
+
+function extraHelpPayload(notice, at) {
+  return JSON.stringify({
+    title: 'Extra help update',
+    body: 'Open StuddyBuddy for details.',
+    kind: 'extra-help',
+    tag: extraHelpTag(notice.id),
+    url: '/',
+    timestamp: at.toISOString()
+  });
+}
+
+function extraHelpTtlSeconds(expiresAt, at) {
+  const remaining = Math.floor((Date.parse(expiresAt) - at.getTime()) / 1000);
+  if (!Number.isFinite(remaining)) return 0;
+  return Math.min(DIGEST_TTL_SECONDS, Math.max(0, remaining));
+}
+
+function inExtraHelpWindow(localMinutes) {
+  return localMinutes >= minutesOf(PUSH_EARLIEST_TIME)
+    && localMinutes <= minutesOf(PUSH_LATEST_TIME);
+}
+
+function boundedExtraHelpSends(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return DEFAULT_MAX_EXTRA_HELP_SENDS_PER_TICK;
+  return Math.min(50, Math.max(1, Math.floor(numeric)));
 }
 
 // ------------------------------------------------------------------ worker
@@ -678,6 +819,8 @@ export function startPushWorker(store, options = {}) {
     ?? options.transport
     ?? webPushSendNotification;
   if (typeof transport !== 'function') throw new Error('Push transport must be a function.');
+  const extraHelpSource = resolveExtraHelpSource(options);
+  const maxExtraHelpSends = boundedExtraHelpSends(options.maxExtraHelpSendsPerTick);
   const clock = typeof options.now === 'function'
     ? options.now
     : options.now instanceof Date
@@ -700,12 +843,199 @@ export function startPushWorker(store, options = {}) {
     sent: 0,
     failed: 0,
     removed: 0,
-    skipped: 0
+    skipped: 0,
+    extraHelp: { users: 0, sent: 0, failed: 0, removed: 0, skipped: 0 }
   };
+
+  async function runExtraHelpDelivery({ at, localDate, localMinutes, summary }) {
+    if (!inExtraHelpWindow(localMinutes)) return;
+    const preferences = store.list('pushPreferences')
+      .filter((entry) => (
+        entry
+        && entry.enabled === true
+        && entry.extraHelp === true
+        && typeof entry.userId === 'string'
+      ));
+    let attempts = 0;
+    let users = 0;
+
+    for (const preference of preferences) {
+      if (attempts >= maxExtraHelpSends) break;
+      if (users >= MAX_EXTRA_HELP_USERS_PER_TICK) break;
+      users += 1;
+
+      const user = store.get('users', preference.userId);
+      if (!user || !EXTRA_HELP_ROLES.has(user.role)) {
+        summary.extraHelp.skipped += 1;
+        continue;
+      }
+      summary.extraHelp.users += 1;
+
+      const subscriptions = store.list('pushSubscriptions')
+        .filter((row) => row && row.userId === user.id);
+      if (!subscriptions.length) continue;
+
+      let notices;
+      try {
+        notices = uniqueEligibleExtraHelpNotices(
+          await readExtraHelpNotices(extraHelpSource, store, user, at),
+          at
+        );
+      } catch {
+        // A permission or domain error must not become a delivery claim. The
+        // in-app notices endpoint is unaffected; try again on a later tick.
+        summary.extraHelp.skipped += 1;
+        warn('[push] Extra-help notice check failed; no extra-help alert was sent.');
+        continue;
+      }
+      if (!notices.length) continue;
+
+      for (const notice of notices) {
+        if (attempts >= maxExtraHelpSends) break;
+        if (!extraHelpPreferenceEligible(store, user.id)) break;
+
+        for (const subscription of subscriptions) {
+          if (attempts >= maxExtraHelpSends) break;
+          if (!extraHelpPreferenceEligible(store, user.id)) break;
+
+          let endpoint;
+          let keys;
+          try {
+            endpoint = validateEndpoint(subscription.endpoint);
+            keys = validateKeys(subscription.keys);
+          } catch {
+            removeSubscription(store, subscription);
+            summary.removed += 1;
+            summary.extraHelp.removed += 1;
+            warn('[push] Removed an invalid stored push subscription.');
+            continue;
+          }
+          if (!activeSession(store, subscription, at)) {
+            summary.extraHelp.skipped += 1;
+            continue;
+          }
+
+          const claimId = extraHelpClaimId(subscription.id, notice.id);
+          if (store.get('pushDeliveries', claimId)) {
+            summary.extraHelp.skipped += 1;
+            continue;
+          }
+
+          // Eligibility is re-read from the domain source immediately before
+          // the network call. A cancelled session, an expired reminder, a
+          // revoked membership or a rescheduled version disappears here.
+          let currentNotice;
+          try {
+            const current = uniqueEligibleExtraHelpNotices(
+              await readExtraHelpNotices(extraHelpSource, store, user, at),
+              at
+            );
+            currentNotice = current.find((entry) => entry.id === notice.id);
+          } catch {
+            summary.extraHelp.skipped += 1;
+            warn('[push] Extra-help notice recheck failed; no alert was sent.');
+            break;
+          }
+          if (!currentNotice) {
+            summary.extraHelp.skipped += 1;
+            break;
+          }
+          if (!extraHelpPreferenceEligible(store, user.id)) break;
+          if (!activeSession(store, subscription, at)) {
+            summary.extraHelp.skipped += 1;
+            continue;
+          }
+
+          const payload = extraHelpPayload(currentNotice, at);
+          const stamp = new Date().toISOString();
+          const noticeHash = createHash('sha256')
+            .update(currentNotice.id)
+            .digest('hex');
+          const claim = {
+            id: claimId,
+            subscriptionId: subscription.id,
+            userId: user.id,
+            channel: 'extra-help',
+            noticeHash,
+            date: localDate,
+            expiresAt: currentNotice.expiresAt,
+            status: 'sending',
+            createdAt: stamp
+          };
+          // Durable device + notice claim before the network call. A crash,
+          // timeout or ambiguous result can lose this notice but can never
+          // cause a blind duplicate retry.
+          store.put('pushDeliveries', claim);
+          attempts += 1;
+
+          try {
+            const sending = transport(
+              { endpoint, keys },
+              payload,
+              {
+                vapidDetails: {
+                  subject: config.subject,
+                  publicKey: config.publicKey,
+                  privateKey: config.privateKey
+                },
+                timeout: timeoutMs,
+                TTL: extraHelpTtlSeconds(currentNotice.expiresAt, at),
+                urgency: 'normal',
+                topic: `extra-help-${noticeHash.slice(0, 16)}`
+              }
+            );
+            const result = await withTimeout(sending, timeoutMs);
+            if (
+              result
+              && Number.isInteger(result.statusCode)
+              && (result.statusCode < 200 || result.statusCode > 299)
+            ) {
+              throw Object.assign(new Error('Push service rejected the request.'), {
+                statusCode: result.statusCode
+              });
+            }
+            store.put('pushDeliveries', {
+              ...claim,
+              status: 'sent',
+              completedAt: new Date().toISOString()
+            });
+            summary.sent += 1;
+            summary.extraHelp.sent += 1;
+          } catch (error) {
+            const statusCode = Number(error?.statusCode);
+            if (statusCode === 403 || statusCode === 410) {
+              removeSubscription(store, subscription);
+              summary.removed += 1;
+              summary.extraHelp.removed += 1;
+              warn(`[push] Push service rejected a subscription (${statusCode}); removed it.`);
+              continue;
+            }
+            store.put('pushDeliveries', {
+              ...claim,
+              status: error?.ambiguous ? 'failed-ambiguous' : 'failed',
+              failedAt: new Date().toISOString(),
+              ...(Number.isInteger(statusCode) ? { statusCode } : {})
+            });
+            summary.failed += 1;
+            summary.extraHelp.failed += 1;
+            warn('[push] Extra-help push delivery failed; no immediate retry.');
+          }
+        }
+      }
+    }
+  }
 
   async function tick() {
     if (!config.configured) {
-      last = { configured: false, date: null, sent: 0, failed: 0, removed: 0, skipped: 0 };
+      last = {
+        configured: false,
+        date: null,
+        sent: 0,
+        failed: 0,
+        removed: 0,
+        skipped: 0,
+        extraHelp: { users: 0, sent: 0, failed: 0, removed: 0, skipped: 0 }
+      };
       return { ...last };
     }
     if (stopped) return { ...last };
@@ -722,7 +1052,8 @@ export function startPushWorker(store, options = {}) {
         sent: 0,
         failed: 0,
         removed: 0,
-        skipped: 0
+        skipped: 0,
+        extraHelp: { users: 0, sent: 0, failed: 0, removed: 0, skipped: 0 }
       };
 
       const preferences = store.list('pushPreferences')
@@ -866,7 +1197,9 @@ export function startPushWorker(store, options = {}) {
         }
       }
 
-      pruneDeliveries(store, localDate);
+      await runExtraHelpDelivery({ at, localDate, localMinutes, summary });
+
+      pruneDeliveries(store, localDate, at);
       last = summary;
       return { ...summary };
     })().finally(() => { running = null; });

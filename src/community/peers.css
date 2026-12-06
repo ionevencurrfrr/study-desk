@@ -1,0 +1,73 @@
+/* Friend-first additions. Kept separate from the shared community theme so the
+   theme owner can change branding without conflicts. */
+
+.peers-panel .peers-plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.peers-panel .peers-plain-list > li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.peers-panel .peers-result {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--c-line);
+  border-radius: 14px;
+  background: var(--c-surface-2);
+}
+
+.peers-panel .peers-result-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.peers-panel .peers-result-head strong {
+  font-size: 1.05rem;
+}
+
+.peers-panel .peers-result-head p {
+  margin: 4px 0 10px;
+}
+
+.peers-panel .peers-result-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.peers-panel .peers-result p {
+  overflow-wrap: anywhere;
+}
+
+.peers-panel .peers-confirm {
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  background: var(--c-surface-2);
+}
+
+.peers-panel .peers-confirm p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+@media (max-width: 640px) {
+  .peers-panel .peers-result-head {
+    flex-direction: column;
+  }
+}

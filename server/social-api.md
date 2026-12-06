@@ -1,4 +1,4 @@
-# Social API — peers, messages, blocks, reports, class leaderboard
+# Social API — friends, messages, blocks, reports, class leaderboard
 
 Implemented by `server/social.mjs` (`registerSocial`) and `src/community/PeersPanel.tsx`.
 All routes require a signed-in session; unsafe methods require the core CSRF token
@@ -10,37 +10,63 @@ status shown below where it matters.
 
 ## Identity and eligibility
 
-- Peer invitations, messages, blocks and the leaderboard require a **verified
-  student** with a **current approved class membership** (`access.mjs`
-  `isApprovedStudent`). A signup alone, a campus value or a pending membership
-  is never enough.
-- Inviting also requires both students to be approved members of the same
-  non-archived class. Removing either membership, moving one student to a
-  different class, or archiving the shared class revokes messaging and peer
-  access on the next request.
-- There is **no student directory or username search**. A connection starts by
-  entering the other student's exact username. Responses never reveal whether a
-  blocked or ineligible account exists.
-- Peer DTOs contain only `{id, displayName}`. Usernames, campus, role, email and
-  adult contact details are never included in peer/message/report/leaderboard
-  payloads.
-- Adults (teacher, parent, admin) cannot open a direct message with a student,
-  and students cannot open one with an adult.
-- Live presence, official attendance, recordings, study-room discovery and
-  public student listings are intentionally absent.
+- Friend lookup, invitations, messages, blocks and the leaderboard require a
+  **verified student** with a **current approved class membership**
+  (`access.mjs` `isApprovedStudent`). A signup alone, a campus value, a pending
+  or removed membership, or an unverified account is never enough.
+- Both students must be at the **same campus**, but they may be in **different
+  classes**. Each keeps a live approved membership in some non-archived class
+  on that campus. Losing that membership, losing verification, changing role or
+  moving campus revokes lookup, pending requests, messaging, sharing and
+  challenges immediately. Classroom content access is still checked separately
+  by class membership and is not granted by friendship.
+- There is **no student directory, prefix search or bulk listing**. Lookup takes
+  one exact username (trimmed, case-insensitive); display names are not
+  searchable. Responses never reveal whether a blocked, wrong-campus,
+  unverified or otherwise ineligible account exists.
+- Peer DTOs contain only `{id, displayName}`. Usernames, campus, role, class,
+  room, schedule, email and adult contact details are never included in
+  friend/message/report/leaderboard payloads. Friend lookup adds only
+  `relationship` and an optional `requestId`.
+- Adults (teacher, parent, admin) cannot use the student lookup, open a direct
+  message with a student, or accept/invite a student through this feature, and
+  students cannot open one with an adult.
+- Live presence, online/last-seen badges, official attendance, recordings,
+  study-room discovery, location metadata and public student listings are
+  intentionally absent. No GPS or geolocation API is used.
 
-## Peers
+## Friends
 
 | Method | Path | Body / query | Result |
 | --- | --- | --- | --- |
-| GET | `/api/peers` | — | Accepted peers: `{id, displayName, since, unreadCount}` |
-| GET | `/api/peers/requests` | — | Pending invitations in both directions: `{id, status:'pending', direction:'incoming'\|'outgoing', createdAt, peer}` |
-| POST | `/api/peers/invites` | `{username}` exact, trimmed, case-insensitive username | `{item:{id, status:'pending', direction:'outgoing', createdAt, peer}}` |
+| GET | `/api/peers` | — | Accepted friends: `{id, displayName, since, unreadCount}` |
+| GET | `/api/peers/requests` | — | Pending requests in both directions: `{id, status:'pending', direction:'incoming'\|'outgoing', createdAt, peer}` |
+| GET | `/api/peers/lookup` | `username` exact | `{item:{id, displayName, relationship:'none'\|'outgoing'\|'incoming'\|'accepted'\|'declined', requestId}}` or `{item:null}` |
+| POST | `/api/peers/invites` | `{username}` exact, trimmed, case-insensitive | `{item:{id, status:'pending', direction:'outgoing', createdAt, peer}}` |
 | POST | `/api/peers/requests/:id/accept` | `{}` | `{item:{id, displayName}}` (the inviter) |
 | POST | `/api/peers/requests/:id/decline` | `{}` | `{item:{id, status:'declined'}}` |
-| DELETE | `/api/peers/connections/:peerId` | — | `{item:{id, removed:true}}` |
+| DELETE | `/api/peers/requests/:id` | — | `{item:{id, cancelled:true}}` — sender cancels their own pending request |
+| DELETE | `/api/peers/connections/:peerId` | — | `{item:{id, removed:true}}` — unfriend; never a block |
 
-Rules:
+Lookup rules:
+
+- Returns one eligible same-campus student, or `{item:null}`. Unknown usernames,
+  self, display-name text, prefix-only matches, blocked relationships,
+  wrong-campus students, unverified accounts and students without a current
+  approved membership all receive the **same neutral `{item:null}`**.
+- `relationship` is derived from the existing `connections` row only. It is not
+  a presence, activity or read-receipt signal.
+- `requestId` is present for pending incoming/outgoing requests so the preview
+  can accept, decline or cancel without a second directory lookup.
+- `relationship:'declined'` is shown only to the person whose own request was
+  declined. The recipient sees `none` and may send a fresh request later.
+- `requestId` is null for every other relationship state.
+- Lookup is rate limited per signed-in student at **20 attempts per minute**.
+  The invitation route is limited to **8 attempts per 10 minutes** per student,
+  counting misses and duplicates so username probing and request spam are
+  bounded. A limited request returns `429` and `Retry-After`.
+
+Connection rules:
 
 - A connection is `{id, fromId, toId, status:'pending'|'accepted'|'declined', createdAt, respondedAt}`.
   The id is deterministic for the pair; only one pair record exists.
@@ -48,25 +74,31 @@ Rules:
   not auto-accept a declined one; the person who was declined cannot immediately
   re-invite the same person.
 - Declining is final for that direction. The other person may invite later.
+- Cancelling an outgoing pending request removes it and is not a decline; a new
+  request is allowed afterwards.
+- Pending requests are projected only while both people remain eligible. A
+  removed membership, role change, unverification or campus move hides the row
+  and makes acceptance fail. Restoring eligibility does not auto-accept.
 - `arePeers(store,a,b)` is exported for study/challenge/share revocation. It
   returns true only for an accepted connection, no block in either direction,
-  and two currently approved students who share a **current approved,
-  non-archived class**. Being approved in two unrelated classes is not enough.
-  Pass user ids or user objects; current records are re-read from the store.
-  Challenges must call this before creating a challenge and again before
-  accepting/playing it. Study must reuse it (or equivalent shared relationship
-  logic) when deciding whether a named share still exists after a class change
-  or block.
+  and two currently approved students at the same campus. Pass user ids or user
+  objects; current records are re-read from the store. Challenges must call
+  this before creating a challenge and again before accepting/playing it.
+  Study must reuse it (or equivalent live relationship logic) when deciding
+  whether a named share still exists after a role, membership, campus or block
+  change. A class move within the same campus no longer revokes a friendship.
 
 Neutral errors:
 
 - `404 No eligible student found. Check the exact username.` — unknown username,
-  wrong role/verification/membership, no shared class, already blocked, or a
+  wrong role/verification/membership, wrong campus, already blocked, or a
   block in either direction. The same response avoids confirming a block.
-- `409` — already peers, invitation pending, or a declined invitation that the
-  same person cannot resend immediately.
-- `403` — caller is not a verified approved student, or the invitation can no
-  longer be accepted because the shared class ended.
+- `409` — already friends, invitation pending, or a declined invitation that
+  the same person cannot resend immediately.
+- `403` — caller is not a verified approved student, the pending request can no
+  longer be accepted because eligibility changed, or an adult tried to use the
+  student feature.
+- `429` — friend-lookup or invitation rate limit reached.
 
 ## Direct messages
 
@@ -76,7 +108,7 @@ Neutral errors:
 | POST | `/api/messages/:peerId` | `{body}` 1–2000 characters | `{item:{id, fromMe:true, body, createdAt, readAt:null}, peer}` |
 | POST | `/api/messages/:peerId/read` | `{}` | `{item:{updated:<count>}}` |
 
-- Messages are only between accepted student peers. Before acceptance the error
+- Messages are only between accepted friends. Before acceptance the error
   explains that both people must accept. A block ends the connection, so reads
   and writes both return `403`.
 - The thread response is chronological (oldest first). The newest page is
@@ -100,19 +132,19 @@ Neutral errors:
 | DELETE | `/api/blocks/:peerId` | — | `{item:{id, unblocked:true}}` |
 
 - A block is immediate and symmetric for access: `arePeers` is false in both
-  directions, messages fail both ways, pending invitations are removed, and
-  study challenges cannot be created or played. Report access to a blocked
-  set owner's shared material is denied.
+  directions, messages fail both ways, pending invitations are removed, lookup
+  returns the neutral `{item:null}`, and study challenges cannot be created or
+  played. Report access to a blocked set owner's shared material is denied.
 - Blocks also hide the other person from the viewer's class leaderboard in
   both directions. The filter is viewer-specific: a third classmate's board is
   unaffected, and no block record is exposed.
 - Blocking removes the accepted connection. Unblocking **does not** restore
   messaging; a new invitation and acceptance are required.
-- Blocks are not disclosed to the blocked person. Their peer list, invitation
-  attempts and message sends receive neutral/denied responses.
+- Blocks are not disclosed to the blocked person. Their friend list, lookup,
+  invitation attempts and message sends receive neutral/denied responses.
 - A block can target a classmate with an existing connection, message history,
   or a current approved shared class. An arbitrary account id with no
-  relationship gets a neutral `404`; there is still no user search. The block
+  relationship gets a neutral `404`; there is still no user directory. The block
   record is `{id, fromId, toId, createdAt}`.
 
 ## Reports
@@ -134,13 +166,15 @@ Authorization happens before a report is written:
 
 - `message`: the reporter must be the sender or recipient. Evidence is only that
   one message (`messageId`, body, sentAt, and the non-reporter party's display
-  name), never the rest of the thread. A shared class, when one exists, becomes
-  the report's `classId`.
+  name), never the rest of the thread. If the two students currently share a
+  class, that class becomes the report's `classId`. Friends in **different**
+  classes produce `classId:null`; that report is reviewable only by a verified
+  admin, not by either student's teacher.
 - `set`: the reporter must own the set, hold a live `setShares` `view`/`edit`
   grant, or be an approved member of the class when the set is published to it.
-  A share is revalidated against the live relationship (accepted student peer
+  A share is revalidated against the live relationship (accepted friend
   connection, current class teacher, approved family link or verified adult
-  peer). A deleted/revoked share, class move, removed connection, blocked owner
+  peer). A deleted/revoked share, removed membership, block, role/campus change
   or other lost relationship denies access; the report route never becomes a
   side channel around a revoked set relationship.
   Evidence includes the reporter note, title, subject, owner display name,
@@ -161,10 +195,11 @@ admins; reviewing the reported content does not require knowing who reported it.
 
 Reviewer scope:
 
-- Verified admin sees all reports.
+- Verified admin sees all reports, including cross-class friend messages with no
+  class scope.
 - Verified teacher sees only reports whose `classId` belongs to a class they
   own (`classAccess(..., true)`). A teacher cannot browse another class's
-  reports or private messages.
+  reports, a cross-class conversation with no shared class, or private messages.
 - Neither role receives reporter identity in metadata or evidence.
 - Students/parents receive `403`; unrelated teachers receive `404` for a detail
   they cannot see.
@@ -193,6 +228,7 @@ Response:
 }
 ```
 
+- The leaderboard remains optional and secondary to friends and conversation.
 - Only students who set `leaderboardOptIn` through `PATCH /api/me` appear. The
   viewer sees an empty state and their own `me` standing when nobody opted in.
 - Only students with a current approved membership in that class are counted,
@@ -225,9 +261,10 @@ Response:
 
 | Status | Meaning |
 | --- | --- |
-| 400 | Missing/invalid body, reason, kind, limit, days, cursor or classId |
+| 400 | Missing/invalid body, username, reason, kind, limit, days, cursor or classId |
 | 401 | No session |
-| 403 | Not an approved student, adult/student message attempt, blocked/ended conversation, or staff scope denied |
-| 404 | Neutral invitation target miss, inaccessible report source, unknown connection/report, no class |
+| 403 | Not an approved student, adult/student message attempt, blocked/ended conversation, changed eligibility, or staff scope denied |
+| 404 | Neutral invitation/lookup target miss, inaccessible report source, unknown connection/report/request, no class |
 | 405 | Wrong method (including any attempt to POST leaderboard points) |
-| 409 | Duplicate/open invitation/report |
+| 409 | Duplicate/open invitation/report, or an immediate re-invite after a decline |
+| 429 | Friend lookup or invitation rate limit reached |
