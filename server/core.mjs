@@ -1,5 +1,5 @@
 /**
- * Core HTTP + SQLite foundation for the River Dell community server.
+ * Core HTTP + SQLite foundation for the ClassAmigo community server.
  *
  * Contract: COMMUNITY-API.md. This module deliberately contains no domain
  * routes (classes, study, social, homework); those register through createApp.
@@ -13,6 +13,7 @@ import { dirname, extname, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { id, now, fail, str, oneOf, publicUser } from './utils.mjs';
+import { resolveBrand, publicBrand } from './brand.mjs';
 
 export const ROLES = Object.freeze(['student', 'teacher', 'parent']);
 export const ALL_ROLES = Object.freeze([...ROLES, 'admin']);
@@ -591,6 +592,7 @@ export function createApp(options = {}) {
   if (typeof secureCookies !== 'boolean') throw new Error('secureCookies must be true or false.');
   if (typeof registrationOpen !== 'boolean') throw new Error('registrationOpen must be true or false.');
   const staticDir = options.staticDir ?? null;
+  const brand = options.brand ?? resolveBrand({});
   const register = options.register ?? [];
   if (!Array.isArray(register)) throw new Error('register must be an array of functions.');
 
@@ -602,10 +604,13 @@ export function createApp(options = {}) {
   router.public.get('/api/health', () => ({ ok: true, service: 'community' }));
 
   router.public.get('/api/config', () => ({
-    name: 'StuddyBuddy',
-    community: 'River Dell',
-    district: 'River Dell School District',
-    brand: 'StuddyBuddy · River Dell School District',
+    name: brand.productName,
+    // Legacy string fields kept for older clients; `branding` is the full
+    // white-label display configuration (presentation only, never access).
+    community: brand.schoolName ?? brand.productName,
+    district: brand.schoolFullName ?? null,
+    brand: brand.schoolFullName ? `${brand.productName} · ${brand.schoolFullName}` : brand.productName,
+    branding: publicBrand(brand),
     unofficial: true,
     capabilities: {
       ai: false,

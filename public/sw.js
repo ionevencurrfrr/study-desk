@@ -1,10 +1,10 @@
 'use strict';
 
-const NOTIFICATION_TITLE='StuddyBuddy';
+const NOTIFICATION_TITLE='ClassAmigo';
 const EXTRA_HELP_TITLE='Extra help update';
-const GENERIC_STUDY_BODY='A study reminder is ready. Open StuddyBuddy to see what’s next.';
-const GENERIC_HOMEWORK_BODY='A homework reminder is ready. Open StuddyBuddy to see what’s next.';
-const GENERIC_EXTRA_HELP_BODY='Open StuddyBuddy for details.';
+const GENERIC_STUDY_BODY='A study reminder is ready. Open ClassAmigo to see what’s next.';
+const GENERIC_HOMEWORK_BODY='A homework reminder is ready. Open ClassAmigo to see what’s next.';
+const GENERIC_EXTRA_HELP_BODY='Open ClassAmigo for details.';
 
 function safePath(value){
  if(typeof value!=='string'||!value.trim())return '/';
@@ -26,9 +26,9 @@ function bodyFor(data){
 }
 
 function tagFor(data){
- if(!data||data.kind!=='extra-help')return 'studdybuddy-reminder';
+ if(!data||data.kind!=='extra-help')return 'classamigo-reminder';
  const tag=data.tag;
- return typeof tag==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(tag)?tag:'studdybuddy-reminder';
+ return typeof tag==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(tag)?tag:'classamigo-reminder';
 }
 
 self.addEventListener('push',event=>{

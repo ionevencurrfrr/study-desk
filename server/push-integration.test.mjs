@@ -11,6 +11,7 @@ import * as webpush from 'web-push';
 import { createCommunityApp } from './app.mjs';
 import { createApp } from './core.mjs';
 import { startPushWorker } from './push.mjs';
+import { resolveBrand } from './brand.mjs';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
 const PASSWORD = 'correct horse battery staple';
@@ -102,10 +103,11 @@ test('community app mounts push routes and reports installed optional push separ
 
   const config = await call(base, '/api/config');
   assert.equal(config.status, 200);
-  assert.equal(config.json.name, 'StuddyBuddy');
-  assert.equal(config.json.community, 'River Dell', 'legacy UI contract stays intact');
-  assert.equal(config.json.district, 'River Dell School District');
-  assert.equal(config.json.brand, 'StuddyBuddy · River Dell School District');
+  const brand = resolveBrand({});
+  assert.equal(config.json.name, 'ClassAmigo');
+  assert.equal(config.json.community, brand.schoolName ?? 'ClassAmigo', 'legacy UI contract stays a string');
+  assert.equal(config.json.district, brand.schoolFullName ?? null);
+  assert.equal(config.json.brand, brand.schoolFullName ? `ClassAmigo · ${brand.schoolFullName}` : 'ClassAmigo');
   assert.deepEqual(config.json.capabilities, {
     ai: false,
     externalReminders: false,
@@ -133,7 +135,7 @@ test('bare core still exposes the legacy capability object', async () => {
     const base = `http://127.0.0.1:${server.address().port}`;
     const config = await call(base, '/api/config');
     assert.deepEqual(config.json.capabilities, { ai: false, externalReminders: false });
-    assert.equal(config.json.district, 'River Dell School District');
+    assert.equal(config.json.district, resolveBrand({}).schoolFullName ?? null);
   } finally {
     await app.close();
   }
@@ -145,7 +147,7 @@ test('manifest is served with the web app manifest media type', async (t) => {
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('content-type'), 'application/manifest+json');
   const manifest = await response.json();
-  assert.equal(manifest.name, 'StuddyBuddy');
+  assert.equal(manifest.name, 'ClassAmigo');
 });
 
 test('push defaults, session auth and CSRF work through the real HTTP surface', async (t) => {

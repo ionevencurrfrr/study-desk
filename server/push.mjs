@@ -1,5 +1,5 @@
 /**
- * Optional Web Push delivery for the StuddyBuddy community server.
+ * Optional Web Push delivery for the ClassAmigo community server.
  *
  * This module deliberately does not create a second delivery model. It reuses
  * homework.mjs's permission-aware due-tomorrow query for homework digests and
@@ -679,7 +679,7 @@ function extraHelpTag(noticeId) {
 function extraHelpPayload(notice, at) {
   return JSON.stringify({
     title: 'Extra help update',
-    body: 'Open StuddyBuddy for details.',
+    body: 'Open ClassAmigo for details.',
     kind: 'extra-help',
     tag: extraHelpTag(notice.id),
     url: '/',
@@ -734,15 +734,15 @@ function inDigestWindow(time, localMinutes) {
 function digestBody(homeworkCount, overdueCount) {
   if (homeworkCount > 0 || overdueCount > 0) {
     return overdueCount > 0
-      ? 'A homework reminder is ready. Open StuddyBuddy to see what needs checking.'
-      : 'A homework reminder is ready. Open StuddyBuddy to see what is due.';
+      ? 'A homework reminder is ready. Open ClassAmigo to see what needs checking.'
+      : 'A homework reminder is ready. Open ClassAmigo to see what is due.';
   }
-  return 'A little study time today can help. Open StuddyBuddy when you are ready.';
+  return 'A little study time today can help. Open ClassAmigo when you are ready.';
 }
 
 function digestPayload(body, localDate, at, homeworkCount, overdueCount) {
   return JSON.stringify({
-    title: 'StuddyBuddy',
+    title: 'ClassAmigo',
     kind: homeworkCount > 0 || overdueCount > 0 ? 'homework' : 'study',
     body,
     tag: `study-digest-${localDate}`,

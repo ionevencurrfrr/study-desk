@@ -84,7 +84,7 @@ No core response ever includes `passwordHash`, `recoveryCodeHash`, age band or c
 
 ```json
 {
-  "name": "StuddyBuddy",
+  "name": "ClassAmigo",
   "community": "River Dell",
   "unofficial": true,
   "capabilities": { "ai": false, "externalReminders": false },

@@ -1,17 +1,22 @@
 {
   "id": "/",
-  "name": "StuddyBuddy",
-  "short_name": "StuddyBuddy",
-  "description": "Optional study reminders and community tools for the independent StuddyBuddy study community.",
+  "name": "ClassAmigo",
+  "short_name": "ClassAmigo",
+  "description": "Optional study reminders and community tools for the independent ClassAmigo study community.",
   "lang": "en-US",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone"],
+  "display_override": [
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#faf7eb",
   "theme_color": "#ffd642",
-  "categories": ["education", "productivity"],
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icons/icon-180.png",

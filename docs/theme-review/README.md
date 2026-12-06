@@ -6,9 +6,9 @@
 
 - Charcoal/black app frame and sidebar; warm gold independence band, active navigation, focus accents and key actions.
 - Cream reading workspace and form surfaces with near-black text, so body copy, tables and inputs stay plain and highly legible.
-- Self-hosted **Bangers** only for the StuddyBuddy wordmark and slogan. The wordmark is **Studdy** in cream and **Buddy** in warm gold, with a dark outline and offset shadow.
+- Self-hosted **Bangers** only for the ClassAmigo wordmark and slogan. The wordmark is **Studdy** in cream and **Buddy** in warm gold, with a dark outline and offset shadow.
 - Full circular badge from `public/brand/river-dell-badge.svg`: cream ring, black **Hawks Fly Higher** top arc, black **River Dell High School** bottom arc and the existing local River Dell hawk inside. The SVG embeds a resized copy of `public/brand/river-dell-hawk.png`; it is a clean recreation, not a crop of the supplied pass photograph.
-- Front pages use the larger badge beside the StuddyBuddy wordmark. Interior pages use the compact badge in a sticky topbar that is present for student, teacher, parent and administrator roles on mobile and desktop; the sidebar also carries a compact badge + wordmark.
+- Front pages use the larger badge beside the ClassAmigo wordmark. Interior pages use the compact badge in a sticky topbar that is present for student, teacher, parent and administrator roles on mobile and desktop; the sidebar also carries a compact badge + wordmark.
 - Existing dark-mode control still switches the workspace to a fully dark reading theme; focus colors and contrast are adjusted for each surface.
 
 ## Evidence (real app)

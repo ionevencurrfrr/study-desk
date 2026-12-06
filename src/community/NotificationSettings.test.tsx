@@ -111,7 +111,7 @@ it('shows blocked guidance and never re-prompts automatically',async()=>{
  installBrowser({permission:'denied'});
  render(<NotificationSettings/>);
  expect(await screen.findByText(/notifications are blocked/i)).toBeInTheDocument();
- expect(screen.getByText(/Settings → Notifications → StuddyBuddy → Allow Notifications/)).toBeInTheDocument();
+ expect(screen.getByText(/Settings → Notifications → ClassAmigo → Allow Notifications/)).toBeInTheDocument();
  expect(screen.getByRole('button',{name:'Turn on notifications'})).toBeDisabled();
  expect(installBrowserQuery('requestPermission')).not.toHaveBeenCalled();
 });

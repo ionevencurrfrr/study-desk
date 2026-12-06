@@ -1,12 +1,12 @@
 # River Dell school-spirit theme — requested revision
 
-User supplied a black/gold/white River Dell pass as the visual reference and explicitly requested the app adopt that theme, with a StuddyBuddy wordmark paired with the RD hawk on the front page. Ignore the pass's purpose, student fields, date, signature and lunch/library wording. Do not publish the user photograph or personal fields.
+User supplied a black/gold/white River Dell pass as the visual reference and explicitly requested the app adopt that theme, with a ClassAmigo wordmark paired with the RD hawk on the front page. Ignore the pass's purpose, student fields, date, signature and lunch/library wording. Do not publish the user photograph or personal fields.
 
 Direction: charcoal/black framing, warm gold, cream/white lettering; bold condensed outlined display type; restrained hand-drawn stars/rays/book accents in branding only. Keep ordinary body text, inputs and study content plain/readable. No full-screen faux-paper texture, unreadable distressed text or generic purple/glass UI. Preserve all actual app behavior, permissions, schedule onboarding and approved slogan.
 
 ## Persistent badge requirement
 
-User clarified that the full circular badge is required, not just the isolated hawk: top arc **Hawks Fly Higher**, bottom arc **River Dell High School** (the user supplied the obscured wording). Recreate a clean ring around the matched hawk; do not claim to recover pixels hidden by the thumb. Use a large badge with the StuddyBuddy front-page wordmark and a compact version in the shared persistent app header. It must remain visible across student, teacher, parent and administrator sections, including mobile where the sidebar is closed. Verify all-role rendering, route changes, sticky-header behavior and control overlap. Keep existing district/campus labels and independent-project notices separate.
+User clarified that the full circular badge is required, not just the isolated hawk: top arc **Hawks Fly Higher**, bottom arc **River Dell High School** (the user supplied the obscured wording). Recreate a clean ring around the matched hawk; do not claim to recover pixels hidden by the thumb. Use a large badge with the ClassAmigo front-page wordmark and a compact version in the shared persistent app header. It must remain visible across student, teacher, parent and administrator sections, including mobile where the sidebar is closed. Verify all-role rendering, route changes, sticky-header behavior and control overlap. Keep existing district/campus labels and independent-project notices separate.
 
 ## Local assets
 

@@ -136,7 +136,7 @@ entry point.
 
 `GET /api/config` keeps the legacy `community: "River Dell"` string and the
 legacy `capabilities.ai` / `capabilities.externalReminders` fields. It adds
-`district: "River Dell School District"`, `brand: "StuddyBuddy · River Dell
+`district: "River Dell School District"`, `brand: "ClassAmigo · River Dell
 School District"`, `capabilities.push` (the optional API/worker are installed)
 and `capabilities.pushConfigured` (valid VAPID delivery is configured). A
 non-community `createApp` still returns exactly the two legacy capability keys,
@@ -416,9 +416,9 @@ one notification per device per America/New_York calendar day.
 
 ```json
 {
-  "title": "StuddyBuddy",
+  "title": "ClassAmigo",
   "kind": "homework",
-  "body": "A homework reminder is ready. Open StuddyBuddy to see what needs checking.",
+  "body": "A homework reminder is ready. Open ClassAmigo to see what needs checking.",
   "tag": "study-digest-2026-12-04",
   "url": "/",
   "date": "2026-12-04",
@@ -485,7 +485,7 @@ worker. It never changes the daily digest behavior above.
 ```json
 {
   "title": "Extra help update",
-  "body": "Open StuddyBuddy for details.",
+  "body": "Open ClassAmigo for details.",
   "kind": "extra-help",
   "tag": "extra-help-<opaque hash>",
   "url": "/",

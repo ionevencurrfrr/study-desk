@@ -6,6 +6,7 @@ import {
 import type { Viewer } from './api';
 import { BrandLockup } from './BrandLockup';
 import { SchoolBadge } from './SchoolBadge';
+import { useBrand, brandTitle, campusLabel } from '../brand/brand';
 
 export interface ShellProps {
   user: Viewer;
@@ -19,6 +20,7 @@ export interface ShellProps {
 export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, children }: ShellProps) {
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const brand = useBrand();
 
   // Route keys stay stable while visible labels change: Homework remains
   // `homework` as Assignments, and the friend flow keeps the `peers` key under
@@ -61,13 +63,13 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
       <aside className={`community-sidebar ${open ? 'is-open' : ''}`}>
         <button
           className="community-brand"
-          aria-label="StuddyBuddy · River Dell School District"
+          aria-label={brandTitle(brand)}
           onClick={() => onNavigate('home')}
         >
           <BrandLockup as="span" variant="sidebar" showSlogan={false} />
         </button>
-        <p className="community-brand-slogan">River Dell. <span>Learning together.</span></p>
-        <p className="community-brand-tag">Independent · not district-run</p>
+        <p className="community-brand-slogan">{brand.slogan.lead} <span>{brand.slogan.accent}</span></p>
+        <p className="community-brand-tag">{brand.shortIndependence}</p>
         <p className="community-nav-label">STUDY FIRST · TOGETHER</p>
         <nav aria-label="Community navigation">
           {nav.map(({ key, label, Icon }) => (
@@ -82,8 +84,8 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
         </nav>
         <div className="community-sidebar-footer">
           <a href="/local"><BookOpen size={16} />Private study desk →</a>
-          <p className="community-brand-promise">Think clearly. Communicate respectfully. Learn with confidence.</p>
-          <p>Independent project. Not affiliated with or endorsed by River Dell School District.</p>
+          <p className="community-brand-promise">{brand.supporting}</p>
+          <p>{brand.independenceNotice}</p>
         </div>
       </aside>
       <div className="community-main-wrap">
@@ -99,13 +101,13 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
             </button>
             <button
               className="community-topbar-brand"
-              aria-label="StuddyBuddy home"
+              aria-label={`${brand.productName} home`}
               onClick={() => { onNavigate('home'); setOpen(false); }}
             >
               <SchoolBadge size="topbar" />
             </button>
             <span className="community-campus">
-              {user.campus === 'rdhs' ? 'High school' : 'Middle school'}
+              {campusLabel(brand, user.campus)}
               <small>{user.role === 'admin' ? 'School admin' : user.role}</small>
             </span>
           </div>
@@ -124,7 +126,7 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
           </div>
         </header>
         <p className="community-independence-bar">
-          Independent community — not run or endorsed by River Dell School District.
+          Independent community — not run or endorsed by {brand.schoolFullName ?? 'any school or district'}.
         </p>
         <main id="community-main" className="community-main">
           {!user.verified && (

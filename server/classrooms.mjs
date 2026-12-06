@@ -1,5 +1,5 @@
 /**
- * River Dell classrooms, enrollment, class conversations and Now/Next schedules.
+ * Classrooms, enrollment, class conversations and Now/Next schedules.
  *
  * Contract: COMMUNITY-API.md. This module owns the `classes`, `memberships`,
  * `classPosts` and `postReports` document types only. It never returns a join
@@ -461,7 +461,7 @@ export function registerClassrooms(router) {
     const code = normalizeCode(body.code);
     const classroom = findOpenClassByCode(store, code);
     if (!classroom) throw fail(404, 'No open class matches that code.');
-    if (classroom.campus !== user.campus) throw fail(403, 'That class belongs to a different River Dell campus.');
+    if (classroom.campus !== user.campus) throw fail(403, 'That class belongs to a different campus.');
 
     const membershipId = `${classroom.id}:${user.id}`;
     const existing = store.get('memberships', membershipId);

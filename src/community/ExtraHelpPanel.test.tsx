@@ -186,7 +186,7 @@ describe('student Extra help', () => {
     render(<ExtraHelpPanel user={student} />);
     await screen.findByRole('heading', { name: 'Algebra review' });
     expect(screen.getByText(/Browser delivery:.*may be available/s)).toBeInTheDocument();
-    expect(screen.getByText(/On iPhone, delivery also requires installing StuddyBuddy on the Home Screen/)).toBeInTheDocument();
+    expect(screen.getByText(/On iPhone, delivery also requires installing ClassAmigo on the Home Screen/)).toBeInTheDocument();
     expect(screen.getByText(/real delivery can still fail/)).toBeInTheDocument();
     expect(screen.queryByText(/notification was delivered/i)).toBeNull();
   });

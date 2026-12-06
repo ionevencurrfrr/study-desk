@@ -189,7 +189,7 @@ export function NotificationSettings({role,user}:NotificationSettingsProps={}){
 
    {!support.supported&&support.reason==='insecure'&&<div className="community-notice">
     <strong>Notifications need an HTTPS page.</strong>
-    <p>Open the secure address for StuddyBuddy, not a plain <code>http://</code> link, then try again.</p>
+    <p>Open the secure address for ClassAmigo, not a plain <code>http://</code> link, then try again.</p>
    </div>}
    {!support.supported&&support.reason==='browser'&&<div className="community-notice">
     <strong>This browser can’t subscribe to notifications.</strong>
@@ -209,7 +209,7 @@ export function NotificationSettings({role,user}:NotificationSettingsProps={}){
 
    {permission==='denied'&&support.supported&&<div className="community-notice">
     <strong>Notifications are blocked for this site.</strong>
-    <p>On iPhone, open <strong>Settings → Notifications → StuddyBuddy → Allow Notifications</strong>. On other browsers, allow notifications for this site in the address-bar or site settings. If StuddyBuddy is missing from iPhone Settings, remove the Home Screen app and add it again.</p>
+    <p>On iPhone, open <strong>Settings → Notifications → ClassAmigo → Allow Notifications</strong>. On other browsers, allow notifications for this site in the address-bar or site settings. If ClassAmigo is missing from iPhone Settings, remove the Home Screen app and add it again.</p>
    </div>}
 
    {prefs&&!hasReminderType&&<div className="community-notice" role="status">
@@ -242,7 +242,7 @@ export function NotificationSettings({role,user}:NotificationSettingsProps={}){
     <ol>
      <li>Open this site in <strong>Safari</strong> on your iPhone (iOS 16.4 or later).</li>
      <li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
-     <li>Open <strong>StuddyBuddy</strong> from the new Home Screen icon, not from a Safari tab.</li>
+     <li>Open <strong>ClassAmigo</strong> from the new Home Screen icon, not from a Safari tab.</li>
      <li>Tap <strong>Turn on notifications</strong>, then choose <strong>Allow</strong>.</li>
     </ol>
    </details>

@@ -38,7 +38,7 @@ async function shutdown(code){
 // Exactly one worker per process/database, and only in this production entry
 // point after the listener is up. createCommunityApp never starts one.
 app.server.once('listening',()=>{
-  console.log(`StuddyBuddy community listening on ${config.host}:${config.port}`);
+  console.log(`ClassAmigo community listening on ${config.host}:${config.port}`);
   try{
     stopPush=startPushWorker(app.store,pushOptions);
   }catch(error){

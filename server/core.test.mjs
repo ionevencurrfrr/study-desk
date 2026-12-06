@@ -149,8 +149,9 @@ test('health and config are public, bounded and marked no-store', async (t) => {
 
   const config = await ctx.request('/api/config');
   assert.equal(config.status, 200);
-  assert.equal(config.json.name, 'StuddyBuddy');
-  assert.equal(config.json.community, 'River Dell');
+  assert.equal(config.json.name, 'ClassAmigo');
+  assert.equal(config.json.branding.productName, 'ClassAmigo');
+  assert.equal(config.json.community, config.json.branding.schoolName ?? 'ClassAmigo');
   assert.equal(config.json.unofficial, true);
   assert.deepEqual(config.json.capabilities, { ai: false, externalReminders: false });
   assert.equal(config.json.registrationOpen, true);
@@ -217,22 +218,22 @@ test('static files serve the shell and /local falls back to index.html', async (
   const dir = mkdtempSync(join(tmpdir(), 'study-desk-static-'));
   tempDirs.push(dir);
   const { writeFileSync } = await import('node:fs');
-  writeFileSync(join(dir, 'index.html'), '<!doctype html><title>StuddyBuddy</title>');
+  writeFileSync(join(dir, 'index.html'), '<!doctype html><title>ClassAmigo</title>');
   writeFileSync(join(dir, 'app.js'), 'console.log("shell")');
   const ctx = await startApp(t, { staticDir: dir });
 
   const root = await ctx.request('/');
   assert.equal(root.status, 200);
-  assert.match(root.text, /StuddyBuddy/);
+  assert.match(root.text, /ClassAmigo/);
   assert.match(root.headers['content-type'], /text\/html/);
 
   const local = await ctx.request('/local');
   assert.equal(local.status, 200);
-  assert.match(local.text, /StuddyBuddy/);
+  assert.match(local.text, /ClassAmigo/);
 
   const localSlash = await ctx.request('/local/');
   assert.equal(localSlash.status, 200);
-  assert.match(localSlash.text, /StuddyBuddy/);
+  assert.match(localSlash.text, /ClassAmigo/);
 
   const asset = await ctx.request('/app.js');
   assert.equal(asset.status, 200);
@@ -648,7 +649,7 @@ test('production without explicit hosts fails closed; registration stays gated a
   assert.equal(output.blocked, true);
   assert.equal(output.wildcardBlocked, true);
   assert.equal(output.config.registrationOpen, false);
-  assert.equal(output.config.name, 'StuddyBuddy');
+  assert.equal(output.config.name, 'ClassAmigo');
   assert.equal(output.closedStatus, 403, 'registration is closed in production by default');
   assert.equal(output.registerStatus, 200);
   assert.match(output.setCookie, /Secure/, 'secure cookies default on in production');

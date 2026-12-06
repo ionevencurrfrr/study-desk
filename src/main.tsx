@@ -16,5 +16,7 @@ import './colorful.css';
 import './community/community.css';
 import './community/extra-help.css';
 import './community/weekly-plan.css';
+import {applyBrandToDocument,DEFAULT_BRAND} from './brand/brand';
 const local=/\/local\/?$/.test(window.location.pathname);
+if(!local)applyBrandToDocument(DEFAULT_BRAND);
 createRoot(document.getElementById('root')!).render(local?<App/>:<CommunityApp panels={{classes:ClassroomsPanel,schedule:SchedulePanel,sets:StudySetsPanel,peers:PeersPanel,homework:HomeworkPanel,'weekly-plan':WeeklyPlanPanel,'extra-help':ExtraHelpPanel,family:FamilyPanel,moderation:ModerationPanel,progress:ClassProgressPanel}}/>);

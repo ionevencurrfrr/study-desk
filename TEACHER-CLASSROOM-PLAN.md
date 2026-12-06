@@ -1,4 +1,4 @@
-# StuddyBuddy — supporting classroom specifications
+# ClassAmigo — supporting classroom specifications
 
 SCOPE UPDATE: ROADMAP.md and PRODUCT.md take precedence. The target is now River Dell only, with high-school and middle-school spaces, not an unrelated-school platform. This document retains detailed workflow/security ideas; its older sequencing and expansion assumptions do not authorize extra launch features. Official attendance is a later school-approved operations feature; recording, inbox AI and live room discovery are deferred. Core shared workflows now exist; see README.md for the exact implementation and limitations.
 
@@ -7,7 +7,7 @@ Status: supporting design requirements. Core role/classroom/family/peer workflow
 ## Confirmed direction and assumptions
 
 - Host the platform on the owner's private Hostinger server.
-- Use one primary domain and school-branded subdomains; `rdhs.studdybuddy.com` is the user's example, not a claim that the domain is owned or configured.
+- Use one primary domain and school-branded subdomains; `rdhs.classamigo.com` is the user's example, not a claim that the domain is owned or configured.
 - Teacher, student and parent are distinct roles with distinct permissions.
 - Registration does not grant classroom membership.
 - Interpretation to confirm: “cannot join a classroom within a classroom code” means cannot join WITHOUT a classroom code.
@@ -20,8 +20,8 @@ Status: supporting design requirements. Core role/classroom/family/peer workflow
 
 Proposed routes:
 - Primary domain: public information and sign-in entry.
-- `app.studdybuddy.com`: personal workspace and linked-family overview.
-- `rdhs.studdybuddy.com`: example high-school tenant.
+- `app.classamigo.com`: personal workspace and linked-family overview.
+- `rdhs.classamigo.com`: example high-school tenant.
 - River Dell middle-school space: separately configured campus access, not a copied application. Unrelated-school onboarding is out of scope.
 
 Each school has its own name, approved branding, colors, support contact, school timezone, calendar/term configuration, feature settings and moderation settings. Use one maintained codebase with tenant configuration rather than forks per school.

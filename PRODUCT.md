@@ -1,4 +1,4 @@
-# StuddyBuddy — River Dell learning community
+# ClassAmigo — River Dell learning community
 
 ## Scope decisions and release tiers
 

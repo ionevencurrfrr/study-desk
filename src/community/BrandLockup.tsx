@@ -1,4 +1,5 @@
 import { SchoolBadge } from './SchoolBadge';
+import { useBrand } from '../brand/brand';
 
 export interface BrandLockupProps {
   /** `hero` is the front-page lockup; `sidebar` is the compact app-shell version. */
@@ -14,12 +15,10 @@ export interface BrandLockupProps {
   showSupporting?: boolean;
 }
 
-const SUPPORTING = 'Think clearly. Communicate respectfully. Learn with confidence.';
-
 /**
- * The school-spirit lockup: the full circular River Dell badge beside the
- * StuddyBuddy wordmark, with "Studdy" in cream and "Buddy" in warm gold.
- * Display lettering only; body copy and controls stay in the plain UI font.
+ * The brand lockup: the configured badge beside the split ClassAmigo wordmark
+ * ("Class" in the light tone, "Amigo" in the accent), with the configured
+ * slogan. Display lettering only; body copy and controls stay plain.
  */
 export function BrandLockup({
   variant = 'hero',
@@ -30,6 +29,9 @@ export function BrandLockup({
   sloganAs = 'span',
   showSupporting = false
 }: BrandLockupProps) {
+  const brand = useBrand();
+  const [first, second] = brand.wordmark;
+  const slogan = <>{brand.slogan.lead} <span>{brand.slogan.accent}</span></>;
   const content = (
     <>
       <span className="brand-lockup-mark">
@@ -37,15 +39,15 @@ export function BrandLockup({
       </span>
       <span className="brand-lockup-copy">
         {eyebrow ? <span className="brand-lockup-eyebrow">{eyebrow}</span> : null}
-        <span className="brand-lockup-wordmark"><span className="brand-lockup-word--cream">Studdy</span><span className="brand-lockup-word--gold">Buddy</span></span>
+        <span className="brand-lockup-wordmark"><span className="brand-lockup-word--cream">{first}</span><span className="brand-lockup-word--gold">{second}</span></span>
         {showSlogan ? (
           sloganAs === 'h1' ? (
-            <h1 className="brand-lockup-slogan">River Dell. <span>Learning together.</span></h1>
+            <h1 className="brand-lockup-slogan">{slogan}</h1>
           ) : (
-            <span className="brand-lockup-slogan">River Dell. <span>Learning together.</span></span>
+            <span className="brand-lockup-slogan">{slogan}</span>
           )
         ) : null}
-        {showSupporting ? <span className="brand-lockup-support">{SUPPORTING}</span> : null}
+        {showSupporting ? <span className="brand-lockup-support">{brand.supporting}</span> : null}
       </span>
     </>
   );

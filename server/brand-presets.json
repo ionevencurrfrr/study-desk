@@ -1,0 +1,63 @@
+{
+  "defaultBrand": "classamigo",
+  "presets": {
+    "classamigo": {
+      "id": "classamigo",
+      "productName": "ClassAmigo",
+      "domain": "classamigo.com",
+      "wordmark": [
+        "Class",
+        "Amigo"
+      ],
+      "schoolName": null,
+      "schoolFullName": null,
+      "communityLabel": "Study community",
+      "eyebrow": "CLASSAMIGO \u00b7 STUDY COMMUNITY",
+      "slogan": {
+        "lead": "Your class.",
+        "accent": "Your amigos."
+      },
+      "supporting": "Study together. Share what you know. Learn with confidence.",
+      "badge": {
+        "src": "/brand/classamigo-mark.svg",
+        "alt": "ClassAmigo mark"
+      },
+      "theme": "classamigo",
+      "independenceNotice": "Independent student project. Not affiliated with or endorsed by any school or district.",
+      "shortIndependence": "Independent \u00b7 not school-run",
+      "campuses": {
+        "rdhs": "High school",
+        "rdms": "Middle school"
+      }
+    },
+    "river-dell": {
+      "id": "river-dell",
+      "productName": "ClassAmigo",
+      "domain": "rdhs.classamigo.com",
+      "wordmark": [
+        "Class",
+        "Amigo"
+      ],
+      "schoolName": "River Dell",
+      "schoolFullName": "River Dell School District",
+      "communityLabel": "School community",
+      "eyebrow": "RIVER DELL \u00b7 SCHOOL COMMUNITY",
+      "slogan": {
+        "lead": "River Dell.",
+        "accent": "Learning together."
+      },
+      "supporting": "Think clearly. Communicate respectfully. Learn with confidence.",
+      "badge": {
+        "src": "/brand/river-dell-badge.svg",
+        "alt": "River Dell High School Hawks Fly Higher badge"
+      },
+      "theme": "river-dell",
+      "independenceNotice": "Independent student project. Not affiliated with, run by, or endorsed by River Dell School District.",
+      "shortIndependence": "Independent \u00b7 not district-run",
+      "campuses": {
+        "rdhs": "High school",
+        "rdms": "Middle school"
+      }
+    }
+  }
+}

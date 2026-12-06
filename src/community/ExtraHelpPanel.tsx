@@ -1156,7 +1156,7 @@ export function ExtraHelpPanel({ user }: { user: Viewer }) {
                     : pushError
                       ? `${pushError} In-app notices still work here.`
                       : pushConfig?.configured
-                        ? 'This server has browser notification support. On iPhone, delivery also requires installing StuddyBuddy on the Home Screen and allowing notifications. Set this device up under My account → Notifications; that step and real delivery can still fail. Extra-help choices stay separate, and no email is sent.'
+                        ? 'This server has browser notification support. On iPhone, delivery also requires installing ClassAmigo on the Home Screen and allowing notifications. Set this device up under My account → Notifications; that step and real delivery can still fail. Extra-help choices stay separate, and no email is sent.'
                         : 'Device notifications are not set up yet. Updates appear here; no email is sent.'}
                 </p>
               </div>

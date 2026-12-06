@@ -1,6 +1,6 @@
 # Website-first automatic school branding — future expansion
 
-User requirement, corrected: the school leader should enter only the school's website for branding setup. StuddyBuddy should discover the school identity and generate the personalized app automatically. Do not replace this with mandatory logo uploads, color selection, slogan entry or manual design work.
+User requirement, corrected: the school leader should enter only the school's website for branding setup. ClassAmigo should discover the school identity and generate the personalized app automatically. Do not replace this with mandatory logo uploads, color selection, slogan entry or manual design work.
 
 Status: recorded product requirement, not implemented. The current build remains River Dell-only. This note does not authorize a multi-school launch, deployment or commercial/franchise claims.
 
@@ -8,9 +8,9 @@ Status: recorded product requirement, not implemented. The current build remains
 
 1. An authorized school leader enters the official school website URL. Administrator identity/authority verification is a separate access safeguard, not a branding questionnaire.
 2. The system reads the public website and relevant linked identity/about pages. It identifies the school name, actual logo/mascot asset, main colors, published slogan/motto and stated values where available.
-3. It creates a school-specific branding configuration and applies it across the front page and student, teacher, parent and school portals. Derive legible UI colors from the brand rather than blindly copying inaccessible website color combinations. Keep StuddyBuddy's underlying functionality consistent.
+3. It creates a school-specific branding configuration and applies it across the front page and student, teacher, parent and school portals. Derive legible UI colors from the brand rather than blindly copying inaccessible website color combinations. Keep ClassAmigo's underlying functionality consistent.
 4. Present the automatically generated app preview. The leader can confirm it without uploading or designing anything; correction controls are optional, not the normal setup path.
-5. If the website does not publish a usable slogan, use a clearly identified StuddyBuddy default instead of inventing an official school motto. If extraction is blocked or ambiguous, show an honest fallback and the unresolved item rather than claim an exact match. Preserve the automatic result wherever possible.
+5. If the website does not publish a usable slogan, use a clearly identified ClassAmigo default instead of inventing an official school motto. If extraction is blocked or ambiguous, show an honest fallback and the unresolved item rather than claim an exact match. Preserve the automatic result wherever possible.
 6. Discover public calendar and bell-schedule sources when available, but distinguish discovered links from validated timetable data. Branding completion must not claim access to private student schedules, Genesis records or school accounts.
 7. Support later automatic rescans as proposed updates, with a preview and rollback; do not silently overwrite a school's approved identity when its website changes or is compromised.
 

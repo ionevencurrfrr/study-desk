@@ -1,8 +1,8 @@
-# StuddyBuddy — River Dell School District study community
+# ClassAmigo — independent study community ([classamigo.com](https://classamigo.com))
 
-A working development build: React/TypeScript UI plus a Node HTTP API and persistent SQLite database. Community work is stored on this app's server. The original encrypted, device-only Study Desk remains available at `/local`.
+ClassAmigo (formerly "StuddyBuddy") is one codebase that can be white-labeled per school. The neutral ClassAmigo theme is the default on the `v2` branch; the `rdhs` branch ships the same code with the River Dell theme as default (planned host `rdhs.classamigo.com`). A working development build: React/TypeScript UI plus a Node HTTP API and persistent SQLite database. Community work is stored on this app's server. The original encrypted, device-only Study Desk remains available at `/local`.
 
-**Independent student project; not affiliated with or endorsed by River Dell schools.** A separate read-only screenshot preview uses fictional data. The full community backend, custom domain and production launch are not deployed. Do not collect real school/student records before the appropriate adult/school privacy and security review.
+**Independent student project; not affiliated with or endorsed by any school or district, including River Dell schools.** A separate read-only screenshot preview uses fictional data. The full community backend, custom domain and production launch are not deployed. Do not collect real school/student records before the appropriate adult/school privacy and security review.
 
 ## Run the actual application locally
 
@@ -18,6 +18,17 @@ npm start
 Open `http://127.0.0.1:4180`. The root is the community; `/local` is the original private study desk. `npm run preview` serves static files only and does **not** supply community accounts or shared data. Do not deploy only `dist/` expecting these server features to work.
 
 Development defaults bind to loopback, permit localhost/127.0.0.1 and allow registration. Data persists at `data/community.sqlite`; restart does not delete it. `.env.example` documents settings, and `npm start` optionally reads a local `.env`. Databases, credentials and runtime files are ignored by Git.
+
+## School branding (white-label configuration)
+
+Branding is presentation only — it never grants access or implies endorsement. The server resolves it at startup and returns it on `GET /api/config` (`branding`); the React app applies its theme, badge, wordmark and slogans. Presets live in `server/brand-presets.json`:
+
+| `BRAND` | Look | Default on |
+| --- | --- | --- |
+| `classamigo` | Neutral navy/sky/coral theme, ClassAmigo mark, no school named | `v2` |
+| `river-dell` | River Dell black/gold/cream school-spirit theme, Hawks badge, “River Dell. Learning together.” | `rdhs` |
+
+Optional overrides (bounded plain text, validated at startup; an invalid value stops the server): `BRAND_SCHOOL_NAME`, `BRAND_SCHOOL_FULL_NAME`, `BRAND_COMMUNITY_LABEL`, `BRAND_EYEBROW`, `BRAND_SLOGAN_LEAD`, `BRAND_SLOGAN_ACCENT`, `BRAND_SUPPORTING`, `BRAND_BADGE_SRC` (must be a local `/brand/<file>.svg|png|webp`), `BRAND_BADGE_ALT`, `BRAND_THEME` (`classamigo` or `river-dell`), `BRAND_DOMAIN`, `BRAND_SHORT_INDEPENDENCE`, `BRAND_INDEPENDENCE_NOTICE`. Renaming the school without an explicit notice regenerates the “not affiliated with … ” disclaimer so another school's name is never left behind. Only add a school's badge with permission to use it. Campus ids (`rdhs`/`rdms`) are internal data keys shown as “High school”/“Middle school”; a true multi-tenant, multi-school setup is still future work.
 
 ### Local account and approval flow
 

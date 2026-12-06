@@ -56,9 +56,9 @@ describe('push payloads',()=>{
  it('shows a fixed generic notification and never echoes private payload text',async()=>{
   const worker=loadWorker();
   const call=await worker.push({title:'Algebra worksheet',body:'Page 12, problems 4–9',student:'Ana',url:'/homework?class=1#latest'});
-  expect(call?.[0]).toBe('StuddyBuddy');
+  expect(call?.[0]).toBe('ClassAmigo');
   expect(call?.[1]).toMatchObject({
-   tag:'studdybuddy-reminder',
+   tag:'classamigo-reminder',
    icon:'/icons/icon-192.png',
    badge:'/icons/badge-72.png',
    data:{url:'/homework?class=1#latest'}
@@ -73,7 +73,7 @@ describe('push payloads',()=>{
   const call=await worker.push({kind:'homework',title:'Private title',body:'Private body',tag:'student-private-tag'});
   expect(call?.[1].body).toMatch(/homework reminder/i);
   expect(call?.[1].body).not.toContain('Private');
-  expect(call?.[1].tag).toBe('studdybuddy-reminder');
+  expect(call?.[1].tag).toBe('classamigo-reminder');
  });
  it('shows generic extra-help copy and an opaque tag without private details',async()=>{
   const worker=loadWorker();
@@ -85,7 +85,7 @@ describe('push payloads',()=>{
    url:'/'
   });
   expect(call?.[0]).toBe('Extra help update');
-  expect(call?.[1].body).toBe('Open StuddyBuddy for details.');
+  expect(call?.[1].body).toBe('Open ClassAmigo for details.');
   expect(call?.[1].tag).toBe('extra-help-0123456789abcdef01234567');
   const serialized=JSON.stringify(call);
   expect(serialized).not.toContain('Private Biology');
@@ -95,7 +95,7 @@ describe('push payloads',()=>{
  it('never trusts a private or malformed push tag',async()=>{
   const worker=loadWorker();
   const call=await worker.push({kind:'extra-help',tag:'Private Student Name',body:'Private body'});
-  expect(call?.[1].tag).toBe('studdybuddy-reminder');
+  expect(call?.[1].tag).toBe('classamigo-reminder');
   expect(JSON.stringify(call)).not.toContain('Private Student Name');
  });
  it('falls back to a generic reminder when the push body is missing or malformed',async()=>{
@@ -154,10 +154,10 @@ describe('web app manifest',()=>{
   expect(buffer.subarray(1,4).toString('ascii')).toBe('PNG');
   return {width:buffer.readUInt32BE(16),height:buffer.readUInt32BE(20)};
  }
- it('is a standalone StuddyBuddy app with a root start URL',()=>{
+ it('is a standalone ClassAmigo app with a root start URL',()=>{
   const data=manifest();
-  expect(data.name).toMatch(/StuddyBuddy/);
-  expect(data.short_name).toBe('StuddyBuddy');
+  expect(data.name).toMatch(/ClassAmigo/);
+  expect(data.short_name).toBe('ClassAmigo');
   expect(data.display).toBe('standalone');
   expect(data.start_url).toBe('/');
   expect(data.scope).toBe('/');

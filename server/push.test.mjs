@@ -517,7 +517,7 @@ test('the real web-push request builder accepts the validated keys and digest op
   // pair, browser keys and option names are accepted by the installed library.
   const details = webpush.generateRequestDetails(
     { endpoint: APPLE, keys: { p256dh: P256DH, auth: AUTH } },
-    JSON.stringify({ title: 'StuddyBuddy', kind: 'study', url: '/' }),
+    JSON.stringify({ title: 'ClassAmigo', kind: 'study', url: '/' }),
     {
       vapidDetails: {
         subject: VAPID_SUBJECT,
@@ -803,10 +803,10 @@ test('worker sends one generic study digest inside the chosen window and durably
     assert.ok(call.options.timeout > 0 && call.options.timeout <= 30000);
     assert.ok(call.options.TTL >= 0 && call.options.TTL <= 86400);
     const payload = payloadOf(call);
-    assert.equal(payload.title, 'StuddyBuddy');
+    assert.equal(payload.title, 'ClassAmigo');
     assert.equal(payload.kind, 'study');
     assert.match(payload.body, /study time/i);
-    assert.doesNotMatch(payload.body, /assignment|due tomorrow|grade|class/i);
+    assert.doesNotMatch(payload.body.replaceAll('ClassAmigo', ''), /assignment|due tomorrow|grade|class/i);
     assert.equal(payload.url, '/');
     assert.equal(typeof payload.tag, 'string');
   }
@@ -895,7 +895,7 @@ test('due-tomorrow digest stays generic while authenticated attention has scoped
   assert.equal(worker.calls.length, 1);
   const payload = payloadOf(worker.calls[0]);
   assert.equal(payload.kind, 'homework');
-  assert.doesNotMatch(payload.body, /\d|assignment due|Secret|Private|class/i);
+  assert.doesNotMatch(payload.body.replaceAll('ClassAmigo', ''), /\d|assignment due|Secret|Private|class/i);
   assert.ok(!worker.calls[0].payload.includes('Secret Worksheet Alpha'));
   assert.ok(!worker.calls[0].payload.includes('Private Display Name'));
   assert.ok(!worker.calls[0].payload.includes('Private Subject'));
@@ -1483,7 +1483,7 @@ test('extra-help delivery is independent of the daily digest time and stays gene
   for (const call of worker.calls) {
     const payload = payloadOf(call);
     assert.equal(payload.title, 'Extra help update');
-    assert.equal(payload.body, 'Open StuddyBuddy for details.');
+    assert.equal(payload.body, 'Open ClassAmigo for details.');
     assert.equal(payload.kind, 'extra-help');
     assert.equal(payload.url, '/');
     const serialized = JSON.stringify(payload);
@@ -2105,7 +2105,7 @@ test('real extra-help domain export is consumed when the module is present', asy
   assert.equal(worker.calls.length, 1, 'the real domain notice becomes one generic device alert');
   const payload = payloadOf(worker.calls[0]);
   assert.equal(payload.title, 'Extra help update');
-  assert.equal(payload.body, 'Open StuddyBuddy for details.');
+  assert.equal(payload.body, 'Open ClassAmigo for details.');
   const serialized = JSON.stringify(payload);
   for (const secret of [
     'Private Chemistry Review', 'Private Biology Section', 'Room 204',
