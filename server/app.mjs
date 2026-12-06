@@ -9,6 +9,7 @@ import {registerPush, pushConfiguration} from './push.mjs';
 import {registerPersonalSchedule} from './personal-schedule.mjs';
 import {registerExtraHelp} from './extra-help.mjs';
 import {registerWeeklyPlans} from './weekly-plans.mjs';
+import {registerStudyNeeds} from './study-needs.mjs';
 
 /**
  * Compose the real community app. `options.push` is the single VAPID
@@ -33,6 +34,7 @@ export function createCommunityApp(options={}){
       registerPersonalSchedule,
       registerExtraHelp,
       registerWeeklyPlans,
+      registerStudyNeeds,
       (router) => registerPush(router, pushOptions),
       ...(options.register ?? [])
     ]

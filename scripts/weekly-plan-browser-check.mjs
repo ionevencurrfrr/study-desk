@@ -121,7 +121,7 @@ async function login(key, viewport = { width: 1360, height: 960 }) {
   page.on('console', (message) => {
     if (message.type() === 'error') pageErrors.push(`${key} console: ${message.text()}`);
   });
-  await page.goto(base);
+  await page.goto(base + '/?signin');
   await page.getByLabel('Username', { exact: true }).fill(fixtures[key].username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

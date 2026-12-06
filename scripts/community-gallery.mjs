@@ -319,7 +319,7 @@ async function signInThroughUi(key){
   const page=await context.newPage();
   page.on('pageerror',error=>state.pageErrors.push(`${key}: ${error.message}`));
   page.on('console',message=>{if(message.type()==='error')state.pageErrors.push(`${key} console: ${message.text()}`);});
-  await page.goto(state.base,{waitUntil:'domcontentloaded'});
+  await page.goto(state.base+'/?signin',{waitUntil:'domcontentloaded'});
   await page.getByLabel('Username',{exact:true}).waitFor({timeout:15000});
   await page.getByLabel('Username',{exact:true}).fill(account.username);
   await page.getByLabel('Password',{exact:true}).fill(password);
@@ -618,7 +618,7 @@ async function captureSignedOut(){
     const context=await newContext();
     const page=await context.newPage();
     page.on('pageerror',error=>state.pageErrors.push(`signed-out: ${error.message}`));
-    await page.goto(state.base,{waitUntil:'domcontentloaded'});
+    await page.goto(state.base+'/?signin',{waitUntil:'domcontentloaded'});
     await page.getByLabel('Username',{exact:true}).waitFor({timeout:15000});
     await shot(screenshotSpecs.find(spec=>spec.id==='auth-login'),{page});
     await page.getByRole('button',{name:'Create an account',exact:true}).click();
@@ -632,7 +632,7 @@ async function captureSignedOut(){
 
     const mobileContext=await newContext(mobileViewport);
     const mobilePage=await mobileContext.newPage();
-    await mobilePage.goto(state.base,{waitUntil:'domcontentloaded'});
+    await mobilePage.goto(state.base+'/?signin',{waitUntil:'domcontentloaded'});
     await mobilePage.getByLabel('Username',{exact:true}).waitFor();
     await shot(screenshotSpecs.find(spec=>spec.id==='auth-login-mobile'),{page:mobilePage});
     await mobileContext.close();

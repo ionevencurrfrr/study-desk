@@ -16,6 +16,7 @@ import './colorful.css';
 import './community/community.css';
 import './community/extra-help.css';
 import './community/weekly-plan.css';
+import './community/screens.css';
 import {applyBrandToDocument,DEFAULT_BRAND} from './brand/brand';
 const local=/\/local\/?$/.test(window.location.pathname);
 if(!local)applyBrandToDocument(DEFAULT_BRAND);

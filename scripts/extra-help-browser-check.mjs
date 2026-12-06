@@ -75,7 +75,7 @@ async function login(key, viewport = { width: 1360, height: 960 }) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   page.on('pageerror', (error) => pageErrors.push(`${key}: ${error.message}`));
-  await page.goto(base);
+  await page.goto(base + '/?signin');
   await page.getByLabel('Username', { exact: true }).fill(fixtures[key].username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
