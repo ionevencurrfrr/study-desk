@@ -43,7 +43,7 @@ export function ParentHome({user, onNavigate}: ScreenProps) {
   useEffect(() => {
     if (!user.verified) { setChildren([]); return; }
     Promise.all([api<{items: ChildLink[]}>('/family/children'), api<{items: FamilyLink[]}>('/family/links').catch(() => ({items: []}))])
-      .then(([c, l]) => { setChildren(c.items); setLinks(l.items); if (c.items[0]) setChildId(c.items[0].child.id); })
+      .then(([c, l]) => { const kids = Array.isArray(c?.items) ? c.items : []; setChildren(kids); setLinks(Array.isArray(l?.items) ? l.items : []); if (kids[0]) setChildId(kids[0].child.id); })
       .catch((e) => { setError(errorText(e, 'Could not load family links.')); setChildren([]); });
   }, [user.id, user.verified]);
   useEffect(() => {
@@ -51,7 +51,7 @@ export function ParentHome({user, onNavigate}: ScreenProps) {
     if (!childId) return;
     let alive = true;
     Promise.all([api<{items: ParentHomework[]}>(`/family/children/${childId}/homework`), api<{items: QuizSummary[]}>(`/family/children/${childId}/quiz-sets`).catch(() => ({items: []}))])
-      .then(([h, q]) => { if (alive) { setWork(h.items); setSets(q.items); } })
+      .then(([h, q]) => { if (alive) { setWork(Array.isArray(h?.items) ? h.items : []); setSets(Array.isArray(q?.items) ? q.items : []); } })
       .catch((e) => alive && setError(errorText(e, 'Could not load this child’s classwork.')));
     return () => { alive = false; };
   }, [childId]);

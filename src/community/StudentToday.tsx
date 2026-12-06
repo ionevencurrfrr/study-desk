@@ -45,7 +45,7 @@ export function StudentToday({user, onNavigate, children}: ScreenProps & {childr
         schedule: api<{item: ScheduleData}>('/schedule').catch(() => null),
         homework: api<{items: Homework[]}>('/homework?view=all'),
         sets: api<{items: StudySet[]}>('/sets'),
-        invites: api<{items: ChallengeView[]}>('/challenges?box=incoming&status=pending').catch(() => ({items: []})),
+        invites: user.verified ? api<{items: ChallengeView[]}>('/challenges?box=incoming&status=pending').catch(() => ({items: []})) : Promise.resolve({items: [] as ChallengeView[]}),
         classes: api<{items: Classroom[]}>('/classes').catch(() => ({items: []}))
       });
       const classes = (r.classes?.items ?? []).filter((c) => c.membershipStatus === 'approved' && !c.archived);

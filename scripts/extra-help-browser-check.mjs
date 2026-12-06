@@ -143,7 +143,7 @@ try {
   await call(teacher, `/classes/${classroom.id}/memberships/${fixtures.student.id}`, { status: 'approved' }, 'PATCH');
   await student.page.reload();
   await student.page.getByRole('button', { name: 'My account', exact: true }).waitFor();
-  await student.page.getByRole('heading', { name: /Hey, QA Student/ }).waitFor();
+  await student.page.getByRole('heading', { name: 'Your day, together.' }).waitFor();
   await capture(student.page, 'student-home-extra-help-entry.png');
   check('teacher owns a class and approved the synthetic student into it');
 

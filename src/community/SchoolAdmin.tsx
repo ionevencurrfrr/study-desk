@@ -50,7 +50,9 @@ export function SchoolAdmin({user, onNavigate, focus}: ScreenProps) {
   async function load() {
     try {
       const [o, p, a, h] = await Promise.all([api<Overview>('/admin/overview'), api<{item: Policies; labels: Record<string, string>}>('/admin/policies'), api<{items: Announcement[]}>('/admin/announcements'), api<{items: HistoryItem[]}>('/admin/history')]);
-      setOverview(o); setBaseline(p.item); setDraft(p.item); setLabels(p.labels); setAnnouncements(a.items); setHistory(h.items);
+      if (o?.totals) setOverview(o);
+      if (p?.item) { setBaseline(p.item); setDraft(p.item); setLabels(p.labels ?? {}); }
+      setAnnouncements(Array.isArray(a?.items) ? a.items : []); setHistory(Array.isArray(h?.items) ? h.items : []);
     } catch (e) { setError(errorText(e, 'Could not load the administration workspace.')); }
   }
   useEffect(() => { if (user.role === 'admin' && user.verified) void load(); }, [user.id]);

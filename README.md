@@ -47,6 +47,10 @@ The CLI reads the password from stdin (hidden on a TTY). It does not accept a pa
 
 Under-13 online signup is blocked. Ages 13–17 require a guardian-permission declaration, explicitly not independently verified consent. Production registrations default closed. This is not a certified school identity, consent, attendance or student-record system.
 
+## Integrated approved screens (v2)
+
+Each role now lands on its approved home: students on **Today**, teachers on **Your teaching day**, parents on **A little help from home**, verified admins on the **school administration workspace**. The four-role entrance, optional private study setup, study library, one-question practice quiz, head-to-head, messages, classroom, material-first creation with assignment setup, feedback review, parent oral practice and admin policies/announcements/change history are wired to the real API. See `APPROVED-SCOPE-STATUS.md` for the exact mapping and for what is still not built (no letter days without a confirmed calendar, no generative AI, no admin portal-preview sandbox).
+
 ## Implemented community workflows
 
 - **Real accounts:** scrypt password hashes, host-only HTTP-only sessions, CSRF/origin checks, explicit host allowlist, request limits, 12-character password minimum and recovery-code rotation. Role approval is enforced on the server.
@@ -88,7 +92,7 @@ Provider delivery, school integrations and a live production deployment are not 
 
 ## Deliberately not enabled / unfinished beyond this build
 
-- No generative AI, classroom audio recording, mailbox scanning, official attendance, live study-room discovery, tutoring marketplace or billing. These remain later/deferred scope; see `ROADMAP.md` and `ideas/`.
+- No generative AI in the community app (the on-device `src/ai` helper is not wired in), classroom audio recording, mailbox scanning, official attendance, live study-room discovery, tutoring marketplace or billing. These remain later/deferred scope; see `ROADMAP.md` and `ideas/`.
 - **Optional Web Push is implemented but not enabled or phone-verified.** My account includes notification choices and permission-aware assignment updates. The server supports one daily combined study/due-tomorrow/needs-checking digest, with generic lock-screen text and revalidation of current permissions. All preferences start off. Operator VAPID configuration, HTTPS, installation/permission on iPhone and a running worker are required. No deployment keys were generated. No real phone received a notification during verification. Email/SMS are not implemented. See `server/push-api.md`.
 - Head-to-head practice is asynchronous, not a synchronized live match or video call.
 - No school SIS/LMS/Genesis/Google Classroom integration, official timetable sync or third-party SSO.

@@ -1,52 +1,45 @@
-# Approved scope and implementation audit
+# Approved scope and implementation audit (ClassAmigo `v2`)
 
 ## Approval correction
 
-The user explicitly clarified: **all screens already reviewed are approved, including the requested add-ons.** Do not ask for the same approvals again or use an old “awaiting approval” label to block implementation. The latest school-spirit branding and student Extra Help page are covered. Superseded/rejected historical variants stay superseded; use their approved replacements.
+All screens already reviewed are approved, including the requested add-ons. Do not ask for the same approvals again. Superseded variants stay superseded (e.g. roster-first classmates → friend-first Friends; queue-only school home → full admin workspace). Public deployment, paid services, school-system access and real student rollout remain separate approvals.
 
-Foundation-first is an implementation ORDER, not permission to drop approved work. Finish and connect approved designs and requested functionality, then verify the combined app. Subsequent screenshots should demonstrate completed integration and invite corrections, not restart approval of settled designs. Public deployment, paid services, school-system access and real student rollout remain separate approvals.
+## Rename and white-label
 
-## Evidence inspected
+The product is now **ClassAmigo** (classamigo.com). School identity (theme, badge, wordmark split, slogans, independence notice) is configuration (`server/brand-presets.json`, `BRAND`/`BRAND_*` env, `/api/config.branding`). `v2` defaults to the neutral ClassAmigo theme; the `rdhs` branch defaults to River Dell. The approved design snapshots in `design-review/` keep their original StuddyBuddy/River Dell look as historical approval records.
 
-- All discovered design-review brief files: preserved in `docs/design-brief-inventory.json`.
-- `src/main.tsx` routes the root app to `CommunityApp` and `/local` to the legacy private desk. It does not route through the standalone design-review HTML pages.
-- `CommunityApp.tsx` currently uses a generic role-aware home, with functional panels for classes, study sets, assignments, schedules, friends, family, extra help and moderation.
-- `StudySetsPanel.tsx` has real local file extraction and deterministic term/definition card building; this is NOT full AI generation from arbitrary class notes or slides.
-- `FamilyPanel.tsx` has authorized linked-child assignment/feedback views and a typed-answer quiz; this is NOT the approved parent oral-practice reveal/rate/recap design.
-- `SchoolPanel.tsx` has actual overview/account approvals; this is NOT the approved full administration workspace and all its proposed management controls.
+## Approved designs now integrated into the real React app (real APIs, tests)
 
-## Working locally, not a public deployment
+| Design | Production screen | Backed by |
+| --- | --- | --- |
+| 01/16 Entrance | `Entrance` inside `AuthGate` (sign-in, registration, recovery unchanged; `?signin` opens login) | existing auth routes |
+| 02 Student setup | `StudyNeeds` (3 optional questions, Today card, My account summary) | **new** `/api/me/study-needs` (student-only, private) |
+| 03 Today + assigned-quiz addition | `StudentToday` (role landing for students) | `/schedule`, `/homework`, `/sets`, `/challenges`, `/classes/:id/posts`, `/announcements` |
+| 04 Study library | `StudyLibrary` (+ unscored flashcards) | `/sets`, `/sets/:id/practice` |
+| 05 Practice quiz | `PracticeQuiz` (one question at a time, hint, recap, unsaved review round) | **new** `/practice/:id/check` and `/practice/:id/hint`; existing submit |
+| 06 Head-to-head | `HeadToHead` (invite, pending, waiting, result) | `/challenges*`, `/peers` |
+| 07 Classmates | superseded by friend-first `PeersPanel` (Friends) — intentionally not the roster-first layout | social routes |
+| 08 Messages | `MessagesScreen` | `/peers`, `/messages/:peerId*`, `/blocks`, `/reports` |
+| 09 Classroom | `ClassroomScreen` (Feed / Assigned / Study; pending members see nothing) | class, posts, homework, sets routes |
+| 10 Teacher home | `TeacherHome` (role landing for teachers) | `/classes`, `/homework`, `/homework/:id/submissions`, posts |
+| 11 v2 Material-first + 11 assignment setup | `TeacherCreate` | local `src/import` extraction (PDF/DOCX/PPTX/OCR/text), `/sets`, `/sets/:id/publish`, `/homework/assignments` |
+| 12 Teacher feedback | `FeedbackReview` | submissions + `/homework/:id/feedback` |
+| 13 Parent home | `ParentHome` (role landing for parents) | `/family/children*`, `/family/links` |
+| 14 Family practice | `FamilyPractice` (reveal / rate / recap / retry) | `/family/children/:id/quiz-sets/:setId` |
+| 15 v2 School admin | `SchoolAdmin` (role landing for verified admins) | `/admin/overview`, `/admin/users`, **new** `/admin/policies`, `/admin/announcements`, `/admin/history`, `/policies`, `/announcements` |
 
-- School-spirit theme, reusable complete circular badge, wordmark and slogans in actual app sign-in/shell; sticky branding across roles.
-- Accounts/session/recovery and role/class/family authorization.
-- Class creation, section-code joining/approval, class posts/discussions.
-- Private/shared/published study sets, file text extraction, term-definition cards, quizzes/flashcards and asynchronous challenges.
-- Assignments, submissions and teacher feedback; authorized family views and basic parent quizzes.
-- Exact-username friend lookup, requests/acceptance, chat, block/report and revocation.
-- Student schedule screenshot OCR/manual entry, reviewed private persistence, skip/edit/reload. These personal lists are not wired to official rotation timing.
-- Now/Next from configured approved-class meeting times (not a connected official River Dell rotation/calendar).
-- Extra-help manual publish/edit/cancel, follow, RSVP/withdraw, teacher-only attendee list and in-app notices/reminders.
-- Optional device-push code, opt-ins and tested synthetic transport. Live device delivery is not configured or verified.
-- Weekly plan: real local PDF extraction, screenshot OCR and paste; editable source-backed dates, explicit teacher review/publication, student source-redacted readback, actual linked assignments/extra-help, duplicate-import protection and history. Native .one files, private notebook links and table-layout inference are unsupported.
+Policies switched off in the admin workspace are enforced server-side on messaging, challenge creation and set sharing.
 
-## Approved screens still needing production UI integration
+## Still NOT integrated / not implemented (do not claim)
 
-1. Four-choice entrance and optional student study-needs setup: standalone designs exist; actual app starts at AuthGate, and the legacy private desk has its separate onboarding.
-2. Approved student Today: greeting/day layout, assigned-practice placement and polished school-day view remain separate; official date-to-letter calendar, rotation/lunch matching and per-second timetable countdown are not connected.
-3. Study library, practice quiz, head-to-head, classmates/friends/messages and classroom designs: working underlying panels exist, but matching the approved screen compositions and navigation remains integration work. Use the newer friend-first direction rather than restoring superseded roster-first discovery.
-4. Teacher home, material-first creation, assignment setup and feedback review: underlying class/material/assignment/feedback features exist, but the approved complete layouts/workflow need integration. Full source-grounded AI quiz/flashcard/study-guide generation from arbitrary uploads remains unimplemented.
-5. Parent home and parent-led oral study session: authorized data and a basic quiz exist, but approved home/reveal/rating/recap flow remains standalone.
-6. Full school administration workspace: demo portal-screen viewer and draft controls are design previews. Actual SchoolPanel is still narrower. School-level feature policies, calendar administration, school announcements and administrative change-history controls need real implementations where not already covered by classroom APIs.
+- **Letter-day badge (03 letter-day variant):** deliberately not shown; there is no school-confirmed date→rotation calendar. Bell schedule, rotation/lunch matching and school calendar administration are not implemented.
+- **Generative AI** quiz/flashcard/study-guide generation from arbitrary uploads: not connected. Drafts come only from explicit `term: definition` lines with source slide/page provenance. `src/ai` / `AIStudyHelper` (on-device helper) is committed but not wired into the community app.
+- **Admin portal-preview sandbox** ("see the app from every side") and granular per-staff permissions: not implemented.
+- **Friend-visible class lists** (Only me / My friends) with server-enforced sharing: not implemented.
+- **Classmate avatars on Today** and per-second countdowns: Today shows remaining minutes from configured times only.
+- Live OneNote sync, email-draft coach, tenant-separated multi-school operation, website-derived branding: not implemented.
+- Family-practice ratings and the practice review round are kept in page memory only by design.
 
-## Requested functionality not implemented / not yet shown as a finished page
+## External readiness (separate from screen approval)
 
-- Friend-visible class-list visibility (Only me / My friends), with actual server-enforced sharing.
-- Live private OneNote notebook synchronization. Exported-page PDF/screenshot/paste import, reviewed deadline extraction and real assignment/extra-help publication are now implemented locally; see WEEKLY-PLAN-IMPORT.md for limits.
-- Email-draft coach (discussed idea; not an existing screen or implemented feature).
-- Automatic website-derived school branding and tenant-separated multi-school setup: requested future expansion, not a blocker for the River Dell release and not implemented.
-
-These are not missing design approvals for screens already shown. They are implementation tasks or, for genuinely new/unseen layouts, future completion reviews. Do not silently mark unbuilt features complete or omit them because they are called add-ons.
-
-## External readiness, separate from screen approval
-
-Official calendar/source accuracy; authorized school/Microsoft/Genesis integrations where needed; provider configuration and real-device delivery; deployment/HTTPS/backups; school and privacy/security review before real student use. These cannot be solved by a screenshot approval and must not be conflated with it.
+Official calendar accuracy; authorized school integrations; push provider configuration and real-device delivery; deployment/HTTPS/backups (see `deploy/` on `v2`/`rdhs`); school privacy/security review before real student use.

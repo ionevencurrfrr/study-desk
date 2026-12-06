@@ -22,3 +22,7 @@ Website-first automatic school branding and isolated multi-school operation rema
 ## Completion and external gates
 
 Design approval is already established for reviewed screens. Working implementation requires real UI/API/storage behavior and tests. Live school-system access, provider configuration, device-delivery verification, public deployment and school authorization remain separate. Do not claim the entire app is complete from passing component tests or static previews.
+
+## Status after the ClassAmigo `v2` integration
+
+Steps 1, 2 and 4 are integrated in the real app (entrance/role landing/setup; student/teacher classroom, study, practice, assignment and feedback screens; parent home/oral practice; admin workspace). Step 3 is integrated only as far as validated data allows: Today uses configured class meeting times and never invents letter days. Step 5 remains partly open (see `APPROVED-SCOPE-STATUS.md`). Step 6: `npm run check` and `npm run test:community` pass locally; physical-device and school review remain.

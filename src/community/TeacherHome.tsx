@@ -30,8 +30,8 @@ export function TeacherHome({user, onNavigate}: ScreenProps) {
     (async () => {
       try {
         const [c, h] = await Promise.all([api<{items: Classroom[]}>('/classes'), api<{items: Homework[]}>('/homework?view=all')]);
-        const own = c.items.filter((x) => !x.archived && x.teacher.id === user.id);
-        const assignments = h.items.filter((x) => x.kind === 'class' && own.some((o) => o.id === x.classId));
+        const own = (Array.isArray(c?.items) ? c.items : []).filter((x) => !x.archived && x.teacher.id === user.id);
+        const assignments = (Array.isArray(h?.items) ? h.items : []).filter((x) => x.kind === 'class' && own.some((o) => o.id === x.classId));
         const subs = await Promise.all(assignments.slice(0, 25).map(async (a) => {
           try { return {homework: a, waiting: (await api<{items: Submission[]}>(`/homework/${a.id}/submissions`)).items.filter((s) => s.submitted && !s.feedback.length)}; } catch { return {homework: a, waiting: []}; }
         }));
