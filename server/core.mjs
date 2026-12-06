@@ -342,12 +342,14 @@ function createRouter() {
   const router = {
     get: (path, handler) => add('GET', path, handler, false),
     post: (path, handler) => add('POST', path, handler, false),
+    put: (path, handler) => add('PUT', path, handler, false),
     patch: (path, handler) => add('PATCH', path, handler, false),
     delete: (path, handler) => add('DELETE', path, handler, false),
     /** Explicitly unauthenticated routes. Domain routes should not use these. */
     public: {
       get: (path, handler) => add('GET', path, handler, true),
       post: (path, handler) => add('POST', path, handler, true),
+      put: (path, handler) => add('PUT', path, handler, true),
       patch: (path, handler) => add('PATCH', path, handler, true),
       delete: (path, handler) => add('DELETE', path, handler, true)
     },
@@ -846,7 +848,7 @@ export function createApp(options = {}) {
     }
 
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, { 'cache-control': 'no-store', allow: 'GET, POST, PATCH, DELETE' });
+      res.writeHead(204, { 'cache-control': 'no-store', allow: 'GET, POST, PUT, PATCH, DELETE' });
       return res.end();
     }
 
