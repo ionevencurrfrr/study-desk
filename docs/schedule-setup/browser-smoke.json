@@ -1,0 +1,225 @@
+{
+  "base": "http://127.0.0.1:4190",
+  "console": [],
+  "externalRequests": [],
+  "failedRequests": [],
+  "putBodies": [
+    {
+      "slots": [
+        {
+          "period": 1,
+          "title": "Biology",
+          "teacher": "Ms. Vega",
+          "room": "B-12"
+        },
+        {
+          "period": 2,
+          "title": "Algebra 1",
+          "teacher": "Mr. Chen",
+          "room": "204"
+        },
+        {
+          "period": 4,
+          "title": "Studio Art",
+          "teacher": "Ms. Ortiz",
+          "room": "A-3"
+        },
+        {
+          "period": 5,
+          "title": "World History",
+          "teacher": "Dr. Shah",
+          "room": "118"
+        },
+        {
+          "period": 7,
+          "title": "Concert Band",
+          "teacher": "Mr. Bell",
+          "room": "Music Wing"
+        }
+      ],
+      "lunch": "second",
+      "source": "screenshot",
+      "reviewed": true
+    },
+    {
+      "slots": [
+        {
+          "period": 1,
+          "title": "Biology",
+          "teacher": "Ms. Vega",
+          "room": "B-12"
+        },
+        {
+          "period": 2,
+          "title": "Algebra 1",
+          "teacher": "Mr. Chen",
+          "room": "204-B"
+        },
+        {
+          "period": 4,
+          "title": "Studio Art",
+          "teacher": "Ms. Ortiz",
+          "room": "A-3"
+        },
+        {
+          "period": 5,
+          "title": "World History",
+          "teacher": "Dr. Shah",
+          "room": "118"
+        },
+        {
+          "period": 7,
+          "title": "Concert Band",
+          "teacher": "Mr. Bell",
+          "room": "Music Wing"
+        }
+      ],
+      "lunch": "second",
+      "source": "screenshot",
+      "reviewed": true
+    }
+  ],
+  "savedGet": {
+    "item": {
+      "status": "saved",
+      "slots": [
+        {
+          "period": 1,
+          "title": "Biology",
+          "teacher": "Ms. Vega",
+          "room": "B-12"
+        },
+        {
+          "period": 2,
+          "title": "Algebra 1",
+          "teacher": "Mr. Chen",
+          "room": "204-B"
+        },
+        {
+          "period": 4,
+          "title": "Studio Art",
+          "teacher": "Ms. Ortiz",
+          "room": "A-3"
+        },
+        {
+          "period": 5,
+          "title": "World History",
+          "teacher": "Dr. Shah",
+          "room": "118"
+        },
+        {
+          "period": 7,
+          "title": "Concert Band",
+          "teacher": "Mr. Bell",
+          "room": "Music Wing"
+        }
+      ],
+      "lunch": "second",
+      "source": "screenshot",
+      "updatedAt": "2026-12-04T17:04:50.380Z"
+    }
+  },
+  "skip": {
+    "status": 200,
+    "body": {
+      "item": {
+        "status": "skipped",
+        "slots": [],
+        "lunch": "unknown",
+        "source": null,
+        "updatedAt": "2026-12-04T17:04:51.132Z"
+      }
+    }
+  },
+  "extracted": {
+    "period1": {
+      "title": "Biology",
+      "teacher": "Ms. Vega",
+      "room": "B-12"
+    },
+    "period2": {
+      "title": "Algebra 1",
+      "teacher": "Mr. Chen",
+      "room": "204"
+    },
+    "period4": {
+      "title": "Studio Art",
+      "teacher": "Ms. Ortiz",
+      "room": "A-3"
+    },
+    "period5": {
+      "title": "World History",
+      "teacher": "Dr. Shah",
+      "room": "118"
+    },
+    "period7": {
+      "title": "Concert Band",
+      "teacher": "Mr. Bell",
+      "room": "Music Wing"
+    }
+  },
+  "lunch": "second",
+  "reviewWarning": [
+    "Check these fields against your source.OCR is English-only and may misread handwriting; compare it with the source before saving."
+  ],
+  "blankPeriods": {
+    "period3": "",
+    "period6": ""
+  },
+  "editPayload": {
+    "slots": [
+      {
+        "period": 1,
+        "title": "Biology",
+        "teacher": "Ms. Vega",
+        "room": "B-12"
+      },
+      {
+        "period": 2,
+        "title": "Algebra 1",
+        "teacher": "Mr. Chen",
+        "room": "204-B"
+      },
+      {
+        "period": 4,
+        "title": "Studio Art",
+        "teacher": "Ms. Ortiz",
+        "room": "A-3"
+      },
+      {
+        "period": 5,
+        "title": "World History",
+        "teacher": "Dr. Shah",
+        "room": "118"
+      },
+      {
+        "period": 7,
+        "title": "Concert Band",
+        "teacher": "Mr. Bell",
+        "room": "Music Wing"
+      }
+    ],
+    "lunch": "second",
+    "source": "screenshot",
+    "reviewed": true
+  },
+  "manualPutBodies": [
+    {
+      "slots": [
+        {
+          "period": 3,
+          "title": "Geometry",
+          "teacher": "Mr. Park",
+          "room": "12"
+        },
+        {
+          "period": 8,
+          "title": "Choir"
+        }
+      ],
+      "lunch": "first",
+      "source": "manual",
+      "reviewed": true
+    }
+  ]
+}

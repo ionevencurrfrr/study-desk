@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import type { Viewer } from './api';
+import { useScheduleSetup, type ScheduleSetupContextValue } from './ScheduleSetup';
 
 interface ScheduleEvent {
   classId: string;
@@ -42,7 +43,89 @@ function statusLabel(status: ScheduleEvent['status']): string {
   return 'Upcoming';
 }
 
+function savedWhen(value: string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString();
+}
+
+function PersonalClasses({ setup }: { setup: ScheduleSetupContextValue }) {
+  if (setup.loading) {
+    return <p className="community-muted" role="status">Loading your personal class list…</p>;
+  }
+  if (!setup.item) {
+    return (
+      <section className="community-card schedule-personal">
+        <h3>Your personal classes</h3>
+        <p className="community-muted">
+          {setup.error
+            ? 'Your private class list could not be loaded right now.'
+            : 'Your private class list is not available yet.'}
+        </p>
+        <button className="secondary" type="button" onClick={setup.refresh}>Try again</button>
+      </section>
+    );
+  }
+
+  const item = setup.item;
+  const saved = item.status === 'saved';
+  return (
+    <section className="community-card schedule-personal" aria-labelledby="personal-classes-title">
+      <div className="community-row schedule-personal-head">
+        <div>
+          <p className="community-eyebrow">{saved ? 'SAVED BY YOU' : 'PRIVATE TO YOU'}</p>
+          <h3 id="personal-classes-title">Your personal classes</h3>
+        </div>
+        <div className="community-actions">
+          <button className="secondary" type="button" onClick={() => setup.openEditor('manual')}>
+            {saved ? 'Edit my classes' : 'Add my classes'}
+          </button>
+          <button className="quiet" type="button" onClick={() => setup.openEditor('upload')}>
+            Upload a screenshot
+          </button>
+        </div>
+      </div>
+
+      {saved && item.slots.length > 0 ? (
+        <div className="schedule-personal-list">
+          {item.slots.map((slot) => (
+            <div className="community-row" key={slot.period}>
+              <div>
+                <strong>Period {slot.period}: {slot.title}</strong>
+                {slot.teacher || slot.room ? (
+                  <p className="community-muted">
+                    {[slot.teacher, slot.room ? `Room ${slot.room}` : ''].filter(Boolean).join(' · ')}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : saved ? (
+        <p className="community-muted">You told us you have no current classes.</p>
+      ) : (
+        <p className="community-muted">No personal classes saved yet. Adding them is optional.</p>
+      )}
+
+      {saved && item.lunch !== 'unknown' ? (
+        <p><strong>Lunch:</strong> {item.lunch === 'first' ? 'First lunch' : 'Second lunch'}</p>
+      ) : null}
+
+      <p className="community-muted">
+        {saved
+          ? 'These are personal classes you confirmed, not a school record. '
+          : 'These optional classes are added by you, not a school record. '}
+        They are not connected to official rotation timing, bells, room changes, attendance or the Now / Next
+        meeting engine.
+        {saved && item.source ? ` Added from ${item.source === 'screenshot' ? 'a reviewed screenshot' : 'manual entry'}${savedWhen(item.updatedAt) ? ` on ${savedWhen(item.updatedAt)}` : ''}.` : ''}
+      </p>
+      {setup.error ? <p className="community-error" role="alert">{setup.error}</p> : null}
+    </section>
+  );
+}
+
 export function SchedulePanel({ user }: { user: Viewer }) {
+  const setup = useScheduleSetup();
   const [schedule, setSchedule] = useState<ScheduleData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -125,6 +208,8 @@ export function SchedulePanel({ user }: { user: Viewer }) {
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
+
+      {user.role === 'student' && setup ? <PersonalClasses setup={setup} /> : null}
 
       {error && <p className="community-error" role="alert">{error}</p>}
       {loading && !schedule && <p className="community-muted" role="status">Loading your schedule…</p>}

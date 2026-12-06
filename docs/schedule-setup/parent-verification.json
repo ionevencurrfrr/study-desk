@@ -1,0 +1,67 @@
+{
+  "manual": true,
+  "empty": true,
+  "ocr": true,
+  "consoleErrors": [],
+  "externalRequests": [],
+  "puts": [
+    {
+      "slots": [
+        {
+          "period": 1,
+          "title": "Algebra"
+        },
+        {
+          "period": 8,
+          "title": "Art"
+        }
+      ],
+      "lunch": "first",
+      "source": "manual",
+      "reviewed": true
+    },
+    {
+      "slots": [],
+      "lunch": "unknown",
+      "source": "manual",
+      "reviewed": true
+    },
+    {
+      "slots": [
+        {
+          "period": 1,
+          "title": "Biology",
+          "teacher": "Ms. Vega",
+          "room": "B-12"
+        },
+        {
+          "period": 2,
+          "title": "Algebra 1",
+          "teacher": "Mr. Chen",
+          "room": "204"
+        },
+        {
+          "period": 4,
+          "title": "Studio Art",
+          "teacher": "Ms. Ortiz",
+          "room": "A-3"
+        },
+        {
+          "period": 5,
+          "title": "World History",
+          "teacher": "Dr. Shah",
+          "room": "118"
+        },
+        {
+          "period": 7,
+          "title": "Concert Band",
+          "teacher": "Mr. Bell",
+          "room": "Music Wing"
+        }
+      ],
+      "lunch": "second",
+      "source": "screenshot",
+      "reviewed": true
+    }
+  ]
+}
