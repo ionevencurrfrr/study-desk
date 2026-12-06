@@ -26,7 +26,7 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
   // `homework` as Assignments, and the friend flow keeps the `peers` key under
   // the Friends label. Study guides and teacher practice are assignments too.
   const nav = [
-    { key: 'home', label: 'My day', Icon: Home },
+    { key: 'home', label: user.role === 'student' ? 'Today' : user.role === 'admin' ? 'Overview' : 'Home', Icon: Home },
     { key: 'classes', label: 'Classes', Icon: GraduationCap },
     { key: 'homework', label: 'Assignments', Icon: ClipboardList },
     ...(['student', 'teacher'].includes(user.role)
