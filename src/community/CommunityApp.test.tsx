@@ -23,10 +23,8 @@ it('adds a compact Extra help entry to the student and teacher home without repl
 
   vi.mocked(api).mockImplementation(async(path)=>path==='/config'?{registrationOpen:true}:{user:{...member,id:'t',username:'teacherfixture',displayName:'Teacher',role:'teacher'},csrfToken:'fixture'} as never);
   const teacherView=render(<CommunityApp panels={{'extra-help':()=><h2>Teacher extra help panel</h2>}}/>);
-  await screen.findByText(/Hey, Teacher/);
-  const teacherEntry=teacherView.container.querySelector('button.community-extra-help-entry');
-  expect(teacherEntry?.textContent).toContain('Publish sessions');
-  fireEvent.click(teacherEntry as HTMLButtonElement);
+  expect(await teacherView.findByRole('heading',{name:'Your teaching day.'})).toBeTruthy();
+  fireEvent.click(teacherView.getByRole('button',{name:'Extra help'}));
   expect(screen.getByRole('heading',{name:'Teacher extra help panel'})).toBeTruthy();
 });
 

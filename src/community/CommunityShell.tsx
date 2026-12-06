@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
-  BookOpen, Library, Swords, MessageCircle, School, CalendarClock, CalendarDays, CalendarRange, ClipboardList, Home, Users, ShieldCheck, Settings,
+  BookOpen, Library, Swords, MessageCircle, School, Sparkles, ClipboardCheck, CalendarClock, CalendarDays, CalendarRange, ClipboardList, Home, Users, ShieldCheck, Settings,
   LogOut, Menu, GraduationCap, Sun, Moon
 } from 'lucide-react';
 import type { Viewer } from './api';
@@ -31,6 +31,9 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
     ...(user.role === 'student' ? [{ key: 'challenges', label: 'Head-to-head', Icon: Swords }] : []),
     ...(user.role === 'student' ? [{ key: 'messages', label: 'Messages', Icon: MessageCircle }] : []),
     ...(['student', 'teacher'].includes(user.role) ? [{ key: 'classroom', label: 'Classroom', Icon: School }] : []),
+    ...(user.role === 'teacher' && user.verified
+      ? [{ key: 'create', label: 'Create & assign', Icon: Sparkles }, { key: 'review', label: 'Review work', Icon: ClipboardCheck }]
+      : []),
     { key: 'classes', label: 'Classes', Icon: GraduationCap },
     { key: 'homework', label: 'Assignments', Icon: ClipboardList },
     ...(['student', 'teacher'].includes(user.role)

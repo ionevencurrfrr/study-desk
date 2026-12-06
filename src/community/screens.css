@@ -216,3 +216,54 @@ html[data-brand-theme="classamigo"] .community-unofficial { background: rgba(124
 .room > button.quiet, .library > button.quiet, .h2h > button.quiet, .quiz > button.quiet { justify-self: start; }
 .community-app .msgs-back { display: none; }
 @media (max-width: 860px) { .community-app .msgs-back { display: inline-flex; } }
+
+/* ---------- Teacher home (10), creation (11), feedback review (12) ---------- */
+.teacher-actions { margin: 0 0 18px; }
+.th-filter { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--c-muted); }
+.community-app .th-filter select { width: auto; margin: 0; }
+.th-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.th-class { flex-direction: column; align-items: stretch; }
+.th-class button { margin-left: 0 !important; }
+.th-chip { color: var(--c-ink); border-color: var(--c-line); background: var(--c-yellow-soft); }
+.th-feedback { background: var(--c-yellow-soft); border: 1px solid var(--c-line); border-radius: 16px; padding: 18px; display: grid; gap: 4px; margin-bottom: 10px; }
+.th-feedback h3, .th-feedback p { margin: 0 !important; }
+.th-feedback button { margin-top: 10px; justify-content: center; }
+.th-feedback small { color: var(--c-muted); }
+.create { display: grid; gap: 14px; }
+.community-app ol.create-steps { list-style: none; display: flex; gap: 8px; padding: 0; margin: 0; flex-wrap: wrap; }
+.create-steps li { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--c-line); font-size: 0.8rem; color: var(--c-muted); }
+.create-steps li.on { background: var(--c-black); color: var(--c-on-black); border-color: var(--c-black); }
+.create-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.create-grid > .community-card { display: grid; gap: 8px; }
+.community-app label.create-drop { position: relative; display: flex; gap: 12px; align-items: center; padding: 18px; border: 2px dashed var(--c-field-border); border-radius: 14px; background: var(--c-surface-2); cursor: pointer; }
+.create-drop span { display: grid; }
+.create-drop small { color: var(--c-muted); font-weight: 500; }
+.create-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.community-app ul.create-pages { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 0.82rem; color: var(--c-muted); }
+.create-pages li { display: flex; gap: 6px; align-items: center; }
+.create-outputs { display: grid; gap: 8px; }
+.community-app .create-outputs [aria-checked="true"] { background: var(--c-yellow-soft); }
+.create-ai-note { background: var(--c-surface-2); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
+.create-review { display: grid; gap: 12px; }
+.create-meta { display: grid; gap: 6px; }
+.community-app ol.create-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.create-card-fields { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.create-card-fields label { display: grid; gap: 4px; font-size: 0.8rem; }
+.create-excerpt { font-size: 0.8rem; color: var(--c-muted); background: var(--c-surface-2); border-radius: 8px; padding: 6px 10px; margin: 8px 0 4px; overflow-wrap: anywhere; }
+.create-preview ul { padding-left: 18px; font-size: 0.9rem; }
+.review { display: grid; gap: 10px; }
+.review > button.quiet { justify-self: start; }
+.review-grid { display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.4fr); gap: 18px; align-items: start; }
+.review-queue { display: grid; gap: 10px; }
+.review-detail { background: var(--c-surface); border: 2px solid var(--c-button-border); border-radius: 16px; padding: 18px; display: grid; gap: 8px; }
+.review-response { margin: 0; padding: 12px 14px; border-left: 4px solid var(--c-yellow); background: var(--c-surface-2); border-radius: 0 10px 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-preview { background: var(--c-yellow-soft); border-radius: 10px; padding: 10px 14px; }
+.review-preview p { margin: 2px 0; }
+.community-app .review-back { display: none; justify-self: start; }
+@media (max-width: 860px) {
+  .create-grid, .review-grid { grid-template-columns: 1fr; }
+  .create-card-fields { grid-template-columns: 1fr; }
+  .review.has-focus .review-queue { display: none; }
+  .community-app .review.has-focus .review-back { display: inline-flex; }
+}
+.community-sidebar { overflow-y: auto; }
