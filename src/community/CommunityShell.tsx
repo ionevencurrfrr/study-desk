@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
-  BookOpen, CalendarClock, CalendarDays, CalendarRange, ClipboardList, Home, Users, ShieldCheck, Settings,
+  BookOpen, Library, Swords, CalendarClock, CalendarDays, CalendarRange, ClipboardList, Home, Users, ShieldCheck, Settings,
   LogOut, Menu, GraduationCap, Sun, Moon
 } from 'lucide-react';
 import type { Viewer } from './api';
@@ -27,6 +27,8 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
   // the Friends label. Study guides and teacher practice are assignments too.
   const nav = [
     { key: 'home', label: user.role === 'student' ? 'Today' : user.role === 'admin' ? 'Overview' : 'Home', Icon: Home },
+    ...(user.role === 'student' ? [{ key: 'library', label: 'Study', Icon: Library }] : []),
+    ...(user.role === 'student' ? [{ key: 'challenges', label: 'Head-to-head', Icon: Swords }] : []),
     { key: 'classes', label: 'Classes', Icon: GraduationCap },
     { key: 'homework', label: 'Assignments', Icon: ClipboardList },
     ...(['student', 'teacher'].includes(user.role)

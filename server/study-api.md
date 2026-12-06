@@ -109,6 +109,8 @@ material itself; quiz start responses do not.
 | --- | --- | --- | --- |
 | POST | `/api/sets/:id/practice` | `{mode:'flashcards'}` or `{mode:'quiz',count?}` | Flashcards return stored cards. Quiz creates a server-held attempt and returns `{attemptId,total,questions:[{id,prompt,options\|null}],disclaimer}` with no answers. `count` 1–50, default `min(10,cards)`. |
 | POST | `/api/practice/:attemptId/submit` | `{answers:{questionId:string}}` | Attempt owner only, once. Requires every question id. Server scores (accepting explicit `;` alternatives) and returns `{score:{correct,total,percent},results:[{questionId,prompt,yourAnswer,correctAnswer,correct}],disclaimer}`. Second submit returns 409 and records nothing. |
+| POST | `/api/practice/:attemptId/check` | `{questionId,answer}` | Attempt owner, open attempt only. Returns `{questionId,yourAnswer,correctAnswer,correct}` for that one question (approved one-at-a-time quiz). The first checked answer is final: a different answer later is `409`, and `submit` always uses checked answers. |
+| POST | `/api/practice/:attemptId/hint` | `{questionId}` | Attempt owner, open attempt only. Returns a short deterministic hint (first letter + word count) and records the hint; `submit` reports `hintsUsed`. |
 | GET | `/api/practice` | optional `?setId=`, parent `?childId=` | Viewer's own practice events (or a linked child's, for a verified parent), plus `summary:{attempts,correct,total,accuracy}`. Child events are filtered to sets the child can currently read; revoked shares, revoked membership and deleted sets disappear immediately. |
 
 A `practiceEvents` row is written exactly once per validated quiz completion,

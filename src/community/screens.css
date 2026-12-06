@@ -118,3 +118,62 @@ html[data-brand-theme="classamigo"] .community-unofficial { background: rgba(124
 .today-bubble { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 4px 14px 14px 14px; padding: 10px 14px; margin: 0 0 6px; }
 @media (max-width: 900px) { .today-grid { grid-template-columns: 1fr; } .today-countdown strong { font-size: 2.2rem; } .today-now h2 { font-size: 1.5rem; } }
 @media (max-width: 520px) { .today-set { flex-wrap: wrap; } .today-set button { width: 100%; justify-content: center; } }
+
+/* ---------- Study library (04), practice quiz (05), head-to-head (06) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.library, .quiz, .h2h { display: grid; gap: 14px; max-width: 900px; }
+.library-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.library-head h1 { margin: 4px 0; }
+.library-continue { background: var(--c-black); color: var(--c-on-black); border-radius: 18px; padding: 20px 22px; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+.library-continue h2 { color: var(--c-on-black) !important; font-size: 1.6rem; margin: 6px 0 !important; }
+.library-continue p { color: var(--c-on-black-muted); }
+.library-continue .today-kicker { color: var(--c-yellow); }
+.library-tools { display: grid; gap: 10px; }
+.library-search { display: flex; align-items: center; gap: 8px; border: 2px solid var(--c-field-border); border-radius: 12px; padding: 0 12px; background: var(--c-surface); }
+.community-app .library-search input { border: 0; background: transparent; flex: 1; min-height: 44px; outline: none; }
+.library-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.community-app .library-chip { border: 1.5px solid var(--c-button-border); border-radius: 99px; padding: 6px 14px; background: var(--c-surface); color: var(--c-ink); min-height: 36px; }
+.community-app .library-chip[aria-pressed="true"] { background: var(--c-black); color: var(--c-on-black); }
+.library-list, .h2h-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.community-app .library-item { width: 100%; display: flex; align-items: center; gap: 14px; justify-content: flex-start; text-align: left; padding: 14px; border: 2px solid var(--c-button-border); border-radius: 14px; background: var(--c-surface); color: var(--c-ink); box-shadow: 0 3px 0 var(--c-black); }
+.library-item > span:last-child { display: grid; }
+.library-item small { color: var(--c-muted); font-weight: 500; }
+.library-modes { display: grid; gap: 10px; position: relative; max-width: 460px; }
+.library-close { position: absolute; top: 8px; right: 8px; }
+.community-app .library-mode { display: flex; gap: 12px; align-items: center; justify-content: flex-start; text-align: left; padding: 14px; border: 2px solid var(--c-button-border); border-radius: 12px; background: var(--c-surface); color: var(--c-ink); }
+.library-mode span { display: grid; }
+.library-mode small { color: var(--c-muted); font-weight: 500; }
+.community-app .flashcard { min-height: 220px; display: grid; place-items: center; gap: 8px; text-align: center; padding: 24px; border: 2px solid var(--c-button-border); border-radius: 18px; background: var(--c-surface); color: var(--c-ink); box-shadow: 0 5px 0 var(--c-black); font-size: 1.4rem; }
+.flashcard small { font-size: 0.7rem; letter-spacing: .12em; color: var(--c-muted); }
+.quiz { max-width: 720px; }
+.quiz-top { display: flex; justify-content: space-between; align-items: center; }
+.quiz-meta { font-size: 0.72rem; letter-spacing: .12em; font-weight: 800; color: var(--c-muted); margin: 0; }
+.quiz-steps { margin: 0; }
+.quiz h1:focus { outline: none; }
+.quiz-options { display: grid; gap: 10px; margin-bottom: 12px; }
+.community-app .quiz-option { justify-content: flex-start; text-align: left; padding: 14px 16px; border: 2px solid var(--c-button-border); border-radius: 12px; background: var(--c-surface); color: var(--c-ink); box-shadow: 0 3px 0 var(--c-black); min-height: 52px; }
+.community-app .quiz-option[aria-checked="true"] { background: var(--c-yellow-soft); }
+.community-app .quiz-option.right { background: #dff3e1; border-color: #2e7d32; }
+.community-app .quiz-option.wrong { background: var(--c-error-bg); border-color: var(--c-error-border); }
+.quiz-hint { display: flex; gap: 8px; align-items: center; background: var(--c-yellow-soft); border-radius: 10px; padding: 8px 12px; }
+.quiz-feedback { border: 2px solid var(--c-button-border); border-radius: 14px; padding: 16px; background: var(--c-surface); }
+.quiz-feedback.is-right { border-color: #2e7d32; }
+.quiz-feedback.is-wrong { border-color: var(--c-error-border); }
+.quiz-verdict { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 1.1rem; margin: 0 0 6px; }
+.quiz-cue { color: var(--c-muted); }
+.quiz-missed { list-style: none; padding: 0; display: grid; gap: 8px; }
+.quiz-missed li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-surface); }
+.quiz-missed span { color: var(--c-muted); font-size: 0.9rem; }
+.quiz-note { font-size: 0.78rem; }
+.h2h-invite { display: grid; gap: 6px; max-width: 520px; }
+.h2h-q { border: 1px solid var(--c-line); border-radius: 12px; padding: 12px; margin: 0 0 10px; background: var(--c-surface); }
+.h2h-q legend { font-weight: 800; padding: 0 4px; }
+.h2h-score, .h2h-result { border: 2px solid var(--c-button-border); border-radius: 16px; padding: 16px; background: var(--c-surface); }
+.h2h-scores { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.h2h-scores div { display: grid; text-align: center; }
+.h2h-scores strong { font-size: 2rem; }
+.h2h-verdict { text-align: center; font-weight: 800; }
+.community-app label.library-search { display: flex; margin: 0; }
+.community-app .library-search input[type="search"] { width: auto; border: 0; box-shadow: none; margin: 0; padding: 0; min-height: 44px; }
+.community-app ul.library-list, .community-app ul.h2h-list, .community-app ul.quiz-missed { padding-left: 0; margin-left: 0; }
+.community-app ul.library-list li, .community-app ul.h2h-list li { margin: 0; padding: 0; }

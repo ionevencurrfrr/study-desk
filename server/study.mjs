@@ -1135,13 +1135,53 @@ export function registerStudy(router) {
     };
   });
 
+  // One-question-at-a-time checking for the approved practice quiz (design 05).
+  // The first check of a question is final and is reused by submit, so seeing
+  // the key can never be followed by a corrected answer.
+  function openAttempt(store, user, attemptId) {
+    const attempt = store.get('practiceAttempts', attemptId);
+    if (!attempt) throw fail(404, 'Practice attempt not found.');
+    if (attempt.userId !== user.id) throw fail(403, 'This practice attempt belongs to someone else.');
+    requireSetView(store, user, attempt.setId);
+    if (attempt.completedAt) throw fail(409, 'This practice attempt was already completed.');
+    return attempt;
+  }
+  function findQuestion(attempt, questionId) {
+    const question = attempt.questions.find((q) => q.id === questionId);
+    if (!question) throw fail(404, 'Question not found in this attempt.');
+    return question;
+  }
+  router.post('/api/practice/:attemptId/check', ({ store, user, params, body }) => store.tx(() => {
+    const attempt = openAttempt(store, user, params.attemptId);
+    const question = findQuestion(attempt, body?.questionId);
+    const answer = body?.answer;
+    if (typeof answer !== 'string' || !answer.trim()) throw fail(400, 'Choose or type an answer first.');
+    if (answer.length > 2000) throw fail(400, 'An answer is too long.');
+    const checked = { ...(attempt.checked ?? {}) };
+    if (checked[question.id] !== undefined && checked[question.id] !== answer) {
+      throw fail(409, 'This question was already checked. Your first answer stands.');
+    }
+    checked[question.id] = answer;
+    store.put('practiceAttempts', { ...attempt, checked });
+    return { item: { questionId: question.id, yourAnswer: answer, correctAnswer: question.answer, correct: answerMatches(answer, question.answer) } };
+  }));
+  router.post('/api/practice/:attemptId/hint', ({ store, user, params, body }) => store.tx(() => {
+    const attempt = openAttempt(store, user, params.attemptId);
+    const question = findQuestion(attempt, body?.questionId);
+    const display = displayAnswer(question.answer);
+    const words = display.split(/\s+/).filter(Boolean);
+    const hints = [...new Set([...(attempt.hints ?? []), question.id])];
+    store.put('practiceAttempts', { ...attempt, hints });
+    return { item: { questionId: question.id, hint: `Starts with “${display.slice(0, 1)}” · ${words.length} word${words.length === 1 ? '' : 's'}`, hintsUsed: hints.length } };
+  }));
+
   router.post('/api/practice/:attemptId/submit', ({ store, user, params, body }) => {
     const attempt = store.get('practiceAttempts', params.attemptId);
     if (!attempt) throw fail(404, 'Practice attempt not found.');
     if (attempt.userId !== user.id) throw fail(403, 'This practice attempt belongs to someone else.');
     const { set } = requireSetView(store, user, attempt.setId);
     if (attempt.completedAt) throw fail(409, 'This practice attempt was already completed.');
-    const cleaned = readAnswers(body, attempt.questions);
+    const cleaned = { ...readAnswers(body, attempt.questions), ...(attempt.checked ?? {}) };
     const scored = grade(attempt.questions, cleaned);
     const completedAt = now();
     const updated = { ...attempt, answers: cleaned, results: scored.results, correct: scored.correct, completedAt };
@@ -1166,6 +1206,7 @@ export function registerStudy(router) {
           percent: scored.total ? Math.round((scored.correct / scored.total) * 100) : 0,
         },
         results: scored.results,
+        hintsUsed: (attempt.hints ?? []).length,
         completedAt,
         disclaimer: PRACTICE_DISCLAIMER,
       },
