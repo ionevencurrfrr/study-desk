@@ -20,6 +20,7 @@
  *   client XP, no accuracy ranking and no school grade ranking.
  */
 import { id, now, fail, str, oneOf } from './utils.mjs';
+import { policyAllows } from './school-admin.mjs';
 import {
   classAccess, isApprovedStudent, isClassMember, linkedChild, requireVerified
 } from './access.mjs';
@@ -680,6 +681,7 @@ function registerMessageRoutes(router) {
   });
 
   router.post('/api/messages/:peerId', ({ store, user, params, body }) => {
+    policyAllows(store, 'peerMessaging');
     const peer = requireConversation(store, user, params.peerId);
     const text = str(body.body, MESSAGE_MAX);
     const message = {

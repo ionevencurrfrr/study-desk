@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Plus, Share2, Megaphone} from 'lucide-react';
 import {api} from './api';
+import {SchoolAnnouncements} from './SchoolAnnouncements';
 import {useBrand} from '../brand/brand';
 import type {ScreenProps, Classroom, Homework, Submission, ClassPost} from './types';
 import {errorText} from './types';
@@ -87,6 +88,7 @@ export function TeacherHome({user, onNavigate}: ScreenProps) {
         </section>
       </div>
       <aside className="today-side">
+          <SchoolAnnouncements />
         <section aria-labelledby="th-assigned">
           {upcoming ? <article className="today-invite"><p className="today-kicker">ASSIGNED PRACTICE</p><h3 id="th-assigned">{upcoming.title}</h3><p>{upcoming.className} · {dueLabel(upcoming.dueStatus, upcoming.dueDate, upcoming.dueTime)}</p>
             <button className="secondary" onClick={() => onNavigate('review', {homeworkId: upcoming.id})}>View assignment →</button></article>

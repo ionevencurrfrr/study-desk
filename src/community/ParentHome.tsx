@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {X} from 'lucide-react';
 import {api, type Viewer} from './api';
+import {SchoolAnnouncements} from './SchoolAnnouncements';
 import {useBrand} from '../brand/brand';
 import type {ScreenProps} from './types';
 import {errorText} from './types';
@@ -100,6 +101,7 @@ export function ParentHome({user, onNavigate}: ScreenProps) {
         </section>
       </div>
       <aside className="today-side">
+          <SchoolAnnouncements />
         <section className="parent-feedback" aria-labelledby="parent-feedback-title">
           <h2 id="parent-feedback-title">Teacher feedback</h2>
           {feedback ? <><p className="today-kicker">{feedback.title}{feedback.className ? ` · ${feedback.className}` : ''}</p><p>“{feedback.text}”</p><small>{feedback.teacherName} · {new Date(feedback.createdAt).toLocaleDateString()}</small></>

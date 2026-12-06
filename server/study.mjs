@@ -19,6 +19,7 @@ import { classAccess, isClassMember, isApprovedStudent, linkedChild, requireVeri
 // a temporary dynamic import/fallback could silently diverge from live blocks
 // and revoked connections.
 import { arePeers } from './social.mjs';
+import { policyAllows } from './school-admin.mjs';
 
 const CARD_PROMPT_MAX = 500;
 const CARD_ANSWER_MAX = 1000;
@@ -941,6 +942,7 @@ export function registerStudy(router) {
   });
 
   router.post('/api/sets/:id/shares', ({ store, user, params, body }) => {
+    policyAllows(store, 'setSharing');
     const set = setById(store, params.id);
     if (set.ownerId !== user.id) throw fail(403, 'Only the owner can share this set.');
     requireVerified(user, ['student', 'teacher', 'parent']);
@@ -1248,6 +1250,7 @@ export function registerStudy(router) {
   // ------------------------------------------------------------ challenges
 
   router.post('/api/challenges', ({ store, user, body }) => {
+    policyAllows(store, 'headToHead');
     requireChallengeStudent(user);
     if (!isApprovedStudent(store, user)) {
       throw fail(403, 'Your class membership must be approved before you can challenge a classmate.');

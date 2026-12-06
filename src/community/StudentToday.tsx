@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {Swords, MessageCircle, BookOpen, ClipboardList} from 'lucide-react';
 import {api} from './api';
+import {SchoolAnnouncements} from './SchoolAnnouncements';
 import {useBrand} from '../brand/brand';
 import type {ScreenProps, ScheduleData, Homework, StudySet, ChallengeView, Classroom, ClassPost} from './types';
 import {settle} from './types';
@@ -129,6 +130,7 @@ export function StudentToday({user, onNavigate, children}: ScreenProps & {childr
         </div>
 
         <aside className="today-side" aria-label="Your people">
+          <SchoolAnnouncements />
           <section aria-labelledby="today-buddy-title">
             <h2 id="today-buddy-title" className="today-section-title">Better with a buddy</h2>
             {data.invites.length ? data.invites.slice(0, 2).map((c) => (

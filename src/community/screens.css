@@ -287,3 +287,44 @@ html[data-brand-theme="classamigo"] .community-unofficial { background: rgba(124
 .family-rate { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .community-app .family-rate [aria-checked="true"] { background: var(--c-yellow-soft); border-width: 3px; }
 .community-app .family-answer { color: var(--c-ink); }
+
+/* ---------- School administration workspace (15 v2) ---------- */
+.admin { display: grid; gap: 12px; }
+.admin > .today-status { justify-self: start; background: var(--c-yellow-soft); color: var(--c-ink); }
+.admin h1 { margin: 0; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.admin-stats div { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 14px; padding: 14px; display: grid; }
+.admin-stats strong { font-size: 1.8rem; line-height: 1.1; }
+.admin-stats small { color: var(--c-muted); }
+.community-app ul.admin-entries { list-style: none; padding: 0; margin: 0; border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-surface); overflow: hidden; }
+.community-app .admin-entries button { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--c-line); border-radius: 0; background: transparent; color: var(--c-ink); padding: 14px 18px; }
+.admin-entries li:last-child button { border-bottom: 0; }
+.admin-entries span { display: grid; }
+.admin-entries small { color: var(--c-muted); font-weight: 500; }
+.admin-policy { background: var(--c-yellow-soft); border: 1px solid var(--c-line); border-radius: 16px; padding: 18px; display: grid; gap: 6px; }
+.admin-policy h2 { margin: 0 0 6px !important; }
+.admin-policy p { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 0; border-top: 1px solid var(--c-line); }
+.admin-panel { display: grid; gap: 12px; }
+.admin-table { width: 100%; border-collapse: collapse; background: var(--c-surface); border-radius: 12px; overflow: hidden; }
+.admin-table th, .admin-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--c-line); }
+.admin-form { display: grid; gap: 6px; }
+.community-app ul.admin-switches { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border: 1px solid var(--c-line); border-radius: 14px; background: var(--c-surface); }
+.admin-switches li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--c-line); }
+.admin-switches li:last-child { border-bottom: 0; }
+.admin-switches span { display: grid; }
+.admin-switches small { color: var(--c-muted); }
+.community-app .admin-switch { width: 52px; min-height: 30px; height: 30px; padding: 3px; border-radius: 99px; background: var(--c-line); border: 2px solid var(--c-button-border); justify-content: flex-start; }
+.community-app .admin-switch.on { background: var(--c-black); justify-content: flex-end; }
+.admin-switch span { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--c-surface); }
+.admin-switch.on span { background: var(--c-yellow); }
+.community-app ol.admin-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.admin-history li { display: grid; padding: 10px 14px; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 10px; }
+.admin-history small { color: var(--c-muted); }
+.room-post.is-removed { opacity: 0.6; }
+.school-announcements ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.school-announcements li { background: var(--c-surface); border: 1px solid var(--c-line); border-left: 5px solid var(--c-yellow); border-radius: 10px; padding: 10px 14px; }
+.school-announcements li p { margin: 2px 0; }
+.school-announcements small { color: var(--c-muted); }
+.school-announcements h2 { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 640px) { .admin-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .admin-tabs .library-chip { flex: 0 0 auto; } }
