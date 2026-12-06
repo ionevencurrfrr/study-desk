@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import {
-  BookOpen, CalendarDays, ClipboardList, Home, Users, ShieldCheck, Settings,
+  BookOpen, CalendarClock, CalendarDays, CalendarRange, ClipboardList, Home, Users, ShieldCheck, Settings,
   LogOut, Menu, GraduationCap, Sun, Moon
 } from 'lucide-react';
 import type { Viewer } from './api';
+import { BrandLockup } from './BrandLockup';
+import { SchoolBadge } from './SchoolBadge';
 
 export interface ShellProps {
   user: Viewer;
@@ -18,15 +20,22 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);
 
-  // Route keys stay stable: only the visible label changes from Homework to
-  // Assignments. Study guides and teacher practice are assignments too.
+  // Route keys stay stable while visible labels change: Homework remains
+  // `homework` as Assignments, and the friend flow keeps the `peers` key under
+  // the Friends label. Study guides and teacher practice are assignments too.
   const nav = [
     { key: 'home', label: 'My day', Icon: Home },
     { key: 'classes', label: 'Classes', Icon: GraduationCap },
     { key: 'homework', label: 'Assignments', Icon: ClipboardList },
+    ...(['student', 'teacher'].includes(user.role)
+      ? [
+          { key: 'weekly-plan', label: 'Weekly plan', Icon: CalendarRange },
+          { key: 'extra-help', label: 'Extra help', Icon: CalendarClock }
+        ]
+      : []),
     { key: 'sets', label: 'Study sets', Icon: BookOpen },
     { key: 'schedule', label: 'Now & next', Icon: CalendarDays },
-    ...(user.role === 'student' ? [{ key: 'peers', label: 'Study buddies', Icon: Users }] : []),
+    ...(user.role === 'student' ? [{ key: 'peers', label: 'Friends', Icon: Users }] : []),
     ...(['parent', 'admin', 'student'].includes(user.role)
       ? [{ key: 'family', label: user.role === 'student' ? 'Family access' : 'Family', Icon: Users }]
       : []),
@@ -55,12 +64,9 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
           aria-label="StuddyBuddy · River Dell School District"
           onClick={() => onNavigate('home')}
         >
-          <span className="community-mark" aria-hidden="true">sb</span>
-          <span className="community-brand-text">
-            <span className="community-brand-name">StuddyBuddy</span>
-            <small>RIVER DELL SCHOOL DISTRICT</small>
-          </span>
+          <BrandLockup as="span" variant="sidebar" showSlogan={false} />
         </button>
+        <p className="community-brand-slogan">River Dell. <span>Learning together.</span></p>
         <p className="community-brand-tag">Independent · not district-run</p>
         <p className="community-nav-label">STUDY FIRST · TOGETHER</p>
         <nav aria-label="Community navigation">
@@ -76,23 +82,33 @@ export function CommunityShell({ user, view, onNavigate, onSignOut, onRefresh, c
         </nav>
         <div className="community-sidebar-footer">
           <a href="/local"><BookOpen size={16} />Private study desk →</a>
+          <p className="community-brand-promise">Think clearly. Communicate respectfully. Learn with confidence.</p>
           <p>Independent project. Not affiliated with or endorsed by River Dell School District.</p>
         </div>
       </aside>
       <div className="community-main-wrap">
         <header className="community-topbar">
-          <button
-            className="quiet community-mobile-toggle"
-            aria-label="Toggle community navigation"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            <Menu size={22} />
-          </button>
-          <span className="community-campus">
-            {user.campus === 'rdhs' ? 'High school' : 'Middle school'}
-            <small>{user.role === 'admin' ? 'School admin' : user.role}</small>
-          </span>
+          <div className="community-topbar-start">
+            <button
+              className="quiet community-mobile-toggle"
+              aria-label="Toggle community navigation"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <Menu size={22} />
+            </button>
+            <button
+              className="community-topbar-brand"
+              aria-label="StuddyBuddy home"
+              onClick={() => { onNavigate('home'); setOpen(false); }}
+            >
+              <SchoolBadge size="topbar" />
+            </button>
+            <span className="community-campus">
+              {user.campus === 'rdhs' ? 'High school' : 'Middle school'}
+              <small>{user.role === 'admin' ? 'School admin' : user.role}</small>
+            </span>
+          </div>
           <div className="community-actions">
             <button
               className="quiet"
