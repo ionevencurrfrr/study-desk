@@ -177,3 +177,42 @@ html[data-brand-theme="classamigo"] .community-unofficial { background: rgba(124
 .community-app .library-search input[type="search"] { width: auto; border: 0; box-shadow: none; margin: 0; padding: 0; min-height: 44px; }
 .community-app ul.library-list, .community-app ul.h2h-list, .community-app ul.quiz-missed { padding-left: 0; margin-left: 0; }
 .community-app ul.library-list li, .community-app ul.h2h-list li { margin: 0; padding: 0; }
+
+/* ---------- Messages (08) and classroom (09) ---------- */
+.msgs { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+.msgs-inbox, .room { display: grid; gap: 12px; }
+.community-app .msgs-row[aria-current="true"] { background: var(--c-yellow-soft); }
+.msgs-thread { background: var(--c-surface); border: 2px solid var(--c-button-border); border-radius: 18px; padding: 16px; min-height: 420px; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 10px; }
+.msgs-empty { align-self: center; text-align: center; }
+.msgs-thread-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--c-line); padding-bottom: 10px; }
+.msgs-thread-head h2 { margin: 0 !important; flex: 1; }
+.msgs-back { display: none; }
+.community-app ol.msgs-log { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; max-height: 52vh; overflow-y: auto; align-content: start; }
+.msgs-log li { display: grid; max-width: 78%; }
+.msgs-log li.me { justify-self: end; text-align: right; }
+.msgs-bubble { margin: 0; padding: 10px 14px; border-radius: 14px 14px 14px 4px; background: var(--c-surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msgs-log li.me .msgs-bubble { background: var(--c-yellow); border-radius: 14px 14px 4px 14px; }
+.msgs-log small { color: var(--c-muted); font-size: 0.72rem; display: flex; gap: 6px; align-items: center; justify-content: inherit; }
+.community-app .msgs-report { min-height: 0; padding: 2px 4px; }
+.msgs-compose { display: flex; gap: 8px; align-items: end; }
+.community-app .msgs-compose textarea { flex: 1; margin: 0; }
+.msgs-note { font-size: 0.74rem; margin: 0; }
+@media (max-width: 860px) {
+  .msgs { grid-template-columns: 1fr; }
+  .msgs.has-thread .msgs-inbox { display: none; }
+  .msgs:not(.has-thread) .msgs-thread { display: none; }
+  .msgs-back { display: inline-flex; }
+}
+.room-head h1 { margin: 2px 0; }
+.room-tabs { display: flex; gap: 8px; }
+.community-app .room-tabs [role="tab"][aria-selected="true"] { background: var(--c-black); color: var(--c-on-black); }
+.room-panel { display: grid; gap: 12px; }
+.room-compose { display: grid; gap: 6px; }
+.community-app ul.room-posts { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.room-post { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 14px; padding: 12px 16px; }
+.room-post.announcement { border-left: 5px solid var(--c-yellow); }
+.room-post h3 { margin: 4px 0 !important; }
+.room-post p { margin: 2px 0; overflow-wrap: anywhere; }
+.room > button.quiet, .library > button.quiet, .h2h > button.quiet, .quiz > button.quiet { justify-self: start; }
+.community-app .msgs-back { display: none; }
+@media (max-width: 860px) { .community-app .msgs-back { display: inline-flex; } }
