@@ -1,0 +1,18 @@
+import {chromium} from '@playwright/test';import assert from 'node:assert/strict';import {fileURLToPath} from 'node:url';
+const browser=await chromium.launch();
+try{const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const url=new URL('./index.html',import.meta.url).href;const shot=async name=>page.screenshot({path:fileURLToPath(new URL('./'+name+'.png',import.meta.url)),fullPage:false});
+for(const [name,width,height] of [['phone',390,844],['desktop',1440,960],['narrow',320,740]]){
+ await page.setViewportSize({width,height});await page.goto(url);assert.equal(await page.locator('#generate').isDisabled(),true);
+ await page.locator('#sample-lesson').click();await page.locator('[data-output=guide]').check();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ if(name!=='narrow'){await shot(name+'-upload');await page.locator('.output-options').evaluate(e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-55));await page.waitForTimeout(100);await shot(name+'-formats');}
+ await page.locator('#generate').click();assert.match(await page.locator('#studio-notice').innerText(),/No draft was created/);assert.equal(await page.locator('#draft-view').isVisible(),false);
+ await page.locator('#show-example').click();assert.equal(await page.locator('#draft-view').isVisible(),true);assert.equal(await page.locator('#continue-assignment').isDisabled(),true);
+ if(name!=='narrow')await shot(name+'-quiz-review');await page.locator('[data-mode=cards]').click();if(name!=='narrow')await shot(name+'-cards-review');
+ await page.locator('[data-mode=guide]').click();assert.equal(await page.locator('#guide-list li').count(),3);await page.locator('[data-mode=quiz]').click();await page.locator('#reviewed').check();assert.equal(await page.locator('#continue-assignment').isDisabled(),false);
+ await page.locator('#edit-item').click();assert.equal(await page.locator('#continue-assignment').isDisabled(),true);await page.locator('#edit-question').fill('A teacher-edited example question');await page.locator('#keep-edit').click();assert.equal(await page.locator('#draft-question').innerText(),'A teacher-edited example question');await page.locator('#reviewed').check();await page.locator('#continue-assignment').click();assert.match(await page.locator('#studio-notice').innerText(),/No draft has been saved/);
+ await page.locator('#back-material').click();await page.locator('#lesson-file').setInputFiles({name:'example-notes.txt',mimeType:'text/plain',buffer:Buffer.from('Original uploaded fixture text. No generated answer exists.')});await page.waitForFunction(()=>document.getElementById('lesson-text').value.startsWith('Original uploaded'));await page.locator('#generate').click();assert.equal(await page.locator('#draft-view').isVisible(),false);
+ await page.locator('#show-example').click();if(!await page.locator('#source-lesson').evaluate(e=>e.open))await page.locator('#source-lesson summary').click();assert.match(await page.locator('#source-excerpt').innerText(),/Diffusion/);await page.locator('#back-material').click();assert.match(await page.locator('#lesson-text').inputValue(),/Original uploaded/);
+ await page.locator('#lesson-file').setInputFiles({name:'example.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF synthetic placeholder, not a usable document')});assert.equal(await page.locator('#lesson-text').inputValue(),'');assert.match(await page.locator('#studio-notice').innerText(),/cannot extract this format/);
+ console.log(name,'local input, honest AI boundary, separate examples, modes, edits and review reset pass');
+}assert.deepEqual(errors,[]);}finally{await browser.close();}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StuddyBuddy · School-spirit entrance · Design 16</title>
+<style>
+@font-face{font-family:'Bangers';src:url('../../public/fonts/bangers/Bangers-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+:root{--char:#17140e;--char-deep:#0c0a06;--gold:#e4ad3a;--gold-deep:#b9821f;--paper:#fbf6e9;--paper-2:#f1e6d0;--cream:#fbf5e5;--muted:#c6bba2;--ink:#1b1810;--ink-muted:#5d5544;--line:#d8c8aa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--char);color:var(--cream);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.review{background:var(--char-deep);border-bottom:1px solid #3b301b;color:var(--muted);display:flex;justify-content:space-between;gap:10px;padding:8px 28px;font:10px/1.4 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.review strong{color:var(--gold);font-weight:700}
+.app{max-width:1140px;margin:0 auto;min-height:calc(100svh - 32px);display:flex;flex-direction:column;padding:26px 38px 20px;background:radial-gradient(circle at 8% -12%,#2d2515 0,rgba(45,37,21,0) 34rem)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:15px;min-width:0}
+.badge{display:block;flex:none;width:112px;height:auto;filter:drop-shadow(0 4px 0 #0009)}
+.brand-copy{min-width:0}
+.wordmark{font-family:'Bangers','Arial Narrow',Impact,sans-serif;font-weight:400;font-size:46px;line-height:.9;letter-spacing:.012em;white-space:nowrap}
+.wordmark .cream{color:var(--cream);-webkit-text-stroke:1px #0c0a06;text-shadow:0 3px 0 #0c0a06}
+.wordmark .gold{color:#e6b044;-webkit-text-stroke:1px #0c0a06;text-shadow:0 3px 0 #0c0a06}
+.slogan{margin:7px 0 0;font-family:'Bangers','Arial Narrow',Impact,sans-serif;font-size:18px;line-height:1.1;letter-spacing:.035em;color:var(--cream)}
+.slogan b{font-weight:400;color:var(--gold)}
+.promise{margin:4px 0 0;font-size:10.5px;line-height:1.45;color:var(--muted);max-width:46ch}
+.district{flex:none;text-align:right;font-size:10px;line-height:1.5;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--cream)}
+.district span{display:block;font-weight:500;letter-spacing:.08em;color:var(--muted);text-transform:none}
+.district::after{content:'';display:block;width:100%;height:2px;background:var(--gold);margin-top:8px}
+main{width:100%;max-width:790px;margin:32px auto 22px}
+.eyebrow{margin:0 0 9px;color:var(--gold);font-size:10.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+h1{margin:0 0 8px;font-size:clamp(2.2rem,4.6vw,3.35rem);line-height:1.02;letter-spacing:-.055em;color:var(--cream);font-weight:800}
+.intro-copy{margin:0 0 22px;color:var(--muted);font-size:14px;line-height:1.5;max-width:52ch}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.role{position:relative;display:flex;align-items:center;text-align:left;gap:16px;min-height:132px;padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 0 #080704;color:var(--ink);transition:transform .12s,box-shadow .12s}
+.role:active{transform:translateY(3px);box-shadow:0 2px 0 #080704}
+.role[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:4px}
+.role.student{background:var(--gold);border-color:#0d0b07;box-shadow:0 5px 0 #080704}
+.picture{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--char);color:var(--gold);border:1px solid #3c311d}
+.student .picture{background:#12100b;color:var(--cream);border-color:#12100b}
+.picture svg{width:31px;height:31px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.words{min-width:0}
+.role b{display:block;font-size:20px;letter-spacing:-.02em;margin-bottom:4px}
+.role small{display:block;line-height:1.4;font-size:12.5px;color:var(--ink-muted);max-width:30ch}
+.student small{color:#3e3308}
+.arrow{position:absolute;right:13px;top:10px;font-size:18px;color:#96701f}
+.student .arrow{color:#15130c}
+.signin{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:22px;font-size:13px;color:var(--muted)}
+.signin button{border:0;background:transparent;min-height:44px;padding:6px 3px;color:var(--cream);font-weight:750;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:4px}
+.next{display:none;margin:16px 0 0;border:1px solid #4c3d1f;border-left:4px solid var(--gold);border-radius:0 8px 8px 0;padding:11px 13px;background:#211c11;color:#ece2c9;font-size:12.5px;line-height:1.5}
+.next.is-visible{display:block}
+footer{margin-top:auto;border-top:1px solid #3b301b;padding-top:11px;text-align:center;font-size:10px;line-height:1.6;color:var(--muted)}
+footer strong{color:#eee5d0;font-weight:600}
+@media(hover:hover) and (pointer:fine){.role:hover{transform:translateY(-2px);box-shadow:0 7px 0 #080704}.signin button:hover{color:var(--gold)}}
+@media(prefers-reduced-motion:reduce){.role{transition:none}}
+@media(max-width:720px){
+ .review{padding:7px 16px;font-size:9px;letter-spacing:.09em}
+ .review .extra{display:none}
+ .app{padding:18px 18px 14px}
+ .top{align-items:flex-start;gap:10px}
+ .badge{width:96px}
+ .brand{gap:8px}
+ .wordmark{font-size:30px}
+ .slogan{font-size:14px;margin-top:5px}
+ .promise{font-size:9.5px;max-width:26ch}
+ .district{font-size:8.5px;max-width:72px}
+ main{margin:24px auto 16px}
+ h1{font-size:2.25rem}
+ .intro-copy{margin-bottom:17px;font-size:13px}
+ .choices{gap:11px}
+ .role{flex-direction:column;align-items:flex-start;gap:9px;min-height:154px;padding:14px;border-radius:12px}
+ .picture{width:40px;height:40px;border-radius:9px}
+ .picture svg{width:23px;height:23px}
+ .role b{font-size:18px;margin-bottom:3px}
+ .role small{font-size:11.5px;line-height:1.35}
+ .arrow{font-size:16px;right:10px;top:7px}
+ .signin{margin-top:16px;font-size:12px}
+ .next{font-size:11.5px;padding:9px 11px}
+ footer{font-size:9px;line-height:1.55;padding-top:9px}
+}
+@media(max-width:360px){
+ .app{padding-inline:14px}
+ .badge{width:64px}
+ .brand{gap:6px}
+ .wordmark{font-size:27px}
+ .district{font-size:7.8px;max-width:60px}
+ .slogan{font-size:12.5px}
+ .role{min-height:148px;padding:12px}
+ .role small{font-size:10.5px}
+}
+</style>
+</head>
+<body>
+<div class="review"><strong>Design 16 · School-spirit entrance</strong><span>Preview only <span class="extra">· Sign-in is not connected</span></span></div>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <img class="badge" src="../../public/brand/river-dell-badge.svg" alt="River Dell High School Hawks Fly Higher badge" width="200" height="200">
+      <div class="brand-copy">
+        <div class="wordmark" aria-label="StuddyBuddy"><span class="cream">Studdy</span><span class="gold">Buddy</span></div>
+        <p class="slogan">River Dell. <b>Learning together.</b></p>
+        <p class="promise">Think clearly. Communicate respectfully. Learn with confidence.</p>
+      </div>
+    </div>
+    <div class="district">River Dell<span>School community</span></div>
+  </header>
+  <main>
+    <div class="intro">
+      <p class="eyebrow">Your school. Your people.</p>
+      <h1>How are you joining?</h1>
+      <p class="intro-copy">Choose your space. These four choices are navigation—not sign-in and not permission.</p>
+    </div>
+    <div class="choices" aria-label="Choose your portal">
+      <button type="button" class="role student" aria-pressed="false" data-role="Student">
+        <span class="arrow" aria-hidden="true">↗</span>
+        <span class="picture" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m3 11 13-6 13 6-13 7z"/><path d="M8 14v7q8 6 16 0v-7M27 12v8"/><path d="m25 22 2-3 2 3"/></svg></span>
+        <span class="words"><b>Student</b><small>Study with your classmates.</small></span>
+      </button>
+      <button type="button" class="role teacher" aria-pressed="false" data-role="Teacher">
+        <span class="arrow" aria-hidden="true">↗</span>
+        <span class="picture" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="19" rx="2"/><path d="M10 28l3-4m9 4-3-4M9 11h9m-9 5h13M23 3l3-2"/><path d="m20 9 2 1-3 6-2-1z"/></svg></span>
+        <span class="words"><b>Teacher</b><small>Share material. Help your class.</small></span>
+      </button>
+      <button type="button" class="role parent" aria-pressed="false" data-role="Parent">
+        <span class="arrow" aria-hidden="true">↗</span>
+        <span class="picture" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="10" cy="10" r="4.5"/><circle cx="23" cy="14" r="3.5"/><path d="M2 27v-3a8 8 0 0 1 16 0v3M18 23a6 6 0 0 1 12 3v1"/></svg></span>
+        <span class="words"><b>Parent</b><small>Study with and support your child.</small></span>
+      </button>
+      <button type="button" class="role school" aria-pressed="false" data-role="School">
+        <span class="arrow" aria-hidden="true">↗</span>
+        <span class="picture" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 26V14l10-8 10 8v12z"/><path d="M2 27h28M13 27v-8h6v8M9 17h2m10 0h2"/><circle cx="16" cy="13" r="2"/></svg></span>
+        <span class="words"><b>School</b><small>Support your school community.</small></span>
+      </button>
+    </div>
+    <div class="signin"><span>Already have an account?</span><button type="button" id="signin">Sign in</button></div>
+    <div class="next" id="selection" role="status" aria-live="polite"></div>
+  </main>
+  <footer>
+    <strong>Independent student project. Not a district-operated service.</strong><br>
+    Staff and family access require approval. Choosing a role is preview navigation, not authorization.
+  </footer>
+</div>
+<script>
+const output=document.getElementById('selection');
+document.querySelectorAll('[data-role]').forEach(button=>button.addEventListener('click',()=>{
+  document.querySelectorAll('[data-role]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  output.textContent=button.dataset.role+' selected. Design preview only: this does not sign you in, create an account or grant class, staff or family access.';
+  output.classList.add('is-visible');
+}));
+document.getElementById('signin').addEventListener('click',()=>{
+  output.textContent='Design preview only. Sign-in is not connected and no account information is collected.';
+  output.classList.add('is-visible');
+});
+</script>
+</body>
+</html>
