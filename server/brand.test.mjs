@@ -67,3 +67,11 @@ test('configFromEnv resolves the brand and /api/config exposes only display fiel
     await app.close();
   }
 });
+
+test('rdhs branch: River Dell is the default brand for rdhs.classamigo.com', () => {
+  const brand = resolveBrand({});
+  assert.equal(DEFAULT_BRAND_ID, 'river-dell');
+  assert.equal(brand.domain, 'rdhs.classamigo.com');
+  assert.equal(brand.theme, 'river-dell');
+  assert.match(brand.independenceNotice, /River Dell School District/);
+});

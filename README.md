@@ -1,6 +1,6 @@
 # ClassAmigo — independent study community ([classamigo.com](https://classamigo.com))
 
-ClassAmigo (formerly "StuddyBuddy") is one codebase that can be white-labeled per school. The neutral ClassAmigo theme is the default on the `v2` branch; the `rdhs` branch ships the same code with the River Dell theme as default (planned host `rdhs.classamigo.com`). A working development build: React/TypeScript UI plus a Node HTTP API and persistent SQLite database. Community work is stored on this app's server. The original encrypted, device-only Study Desk remains available at `/local`.
+ClassAmigo (formerly "StuddyBuddy") is one codebase that can be white-labeled per school. **This is the `rdhs` branch:** the same code as `v2`, with the River Dell theme, Hawks badge and slogans as the default brand (`BRAND=river-dell`, planned host `rdhs.classamigo.com`). The neutral ClassAmigo theme is the default on `v2` and is still available here with `BRAND=classamigo`. A working development build: React/TypeScript UI plus a Node HTTP API and persistent SQLite database. Community work is stored on this app's server. The original encrypted, device-only Study Desk remains available at `/local`.
 
 **Independent student project; not affiliated with or endorsed by any school or district, including River Dell schools.** A separate read-only screenshot preview uses fictional data. The full community backend, custom domain and production launch are not deployed. Do not collect real school/student records before the appropriate adult/school privacy and security review.
 
