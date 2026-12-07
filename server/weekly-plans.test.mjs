@@ -502,7 +502,9 @@ test('mixed valid/invalid batches fail before writes and leave no partial tasks'
   const { teacher, classroom } = await setupClass(ctx);
   const weekStart = upcomingMonday();
   const path = planPath(classroom.id, weekStart);
-  const pastDate = addDays(weekStart, -7);
+  // -9 days is always before "today" in America/New_York, even in the hours
+  // when the UTC date is already a Monday (weekStart would then be 7 days out).
+  const pastDate = addDays(weekStart, -9);
   const pastExtra = extraHelpItem(weekStart, { date: pastDate, time: '15:00', endTime: '16:00' });
 
   const payload = publishBody([
