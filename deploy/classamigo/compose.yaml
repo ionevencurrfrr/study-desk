@@ -1,0 +1,73 @@
+# Stack: classamigo — https://classamigo.com (www.classamigo.com → apex)
+# Run from the repository root as the `classamigo` user:
+#   docker compose -f deploy/classamigo/compose.yaml --env-file deploy/classamigo/.env up -d --build
+# Independent from the classamigo-rdhs stack: own project, container, network
+# and data volume. Never uses host ports 80/443/8080; Traefik (host network,
+# exposedByDefault=false) routes to it through the labels below.
+name: classamigo
+
+services:
+  app:
+    container_name: classamigo-app
+    image: classamigo-app:local
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile
+    init: true
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: true
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      DB_PATH: /app/data/community.sqlite
+      ALLOWED_HOSTS: classamigo.com,www.classamigo.com
+      BRAND: ${BRAND:-classamigo}
+      # Production registrations default closed (README); open only after review.
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
+    ports:
+      # Loopback only: fallback/health access from the host shell. Not public.
+      - '127.0.0.1:4281:3000'
+    volumes:
+      - classamigo_data:/app/data
+    networks:
+      - classamigo_net
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get({host:'127.0.0.1',port:3000,path:'/api/health',headers:{host:'classamigo.com'}},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=classamigo_net
+      - traefik.http.routers.classamigo.rule=Host(`classamigo.com`) || Host(`www.classamigo.com`)
+      - traefik.http.routers.classamigo.entrypoints=websecure
+      - traefik.http.routers.classamigo.tls=true
+      - traefik.http.routers.classamigo.tls.certresolver=letsencrypt
+      - traefik.http.routers.classamigo.middlewares=classamigo-www-redirect
+      - traefik.http.middlewares.classamigo-www-redirect.redirectregex.regex=^https?://www\.classamigo\.com/(.*)
+      - traefik.http.middlewares.classamigo-www-redirect.redirectregex.replacement=https://classamigo.com/$${1}
+      - traefik.http.middlewares.classamigo-www-redirect.redirectregex.permanent=true
+      - traefik.http.services.classamigo.loadbalancer.server.port=3000
+
+networks:
+  classamigo_net:
+    name: classamigo_net
+    driver: bridge
+
+volumes:
+  classamigo_data:
+    name: classamigo_data

@@ -104,10 +104,10 @@ These are real launch gates, not details a domain purchase or API key automatica
 
 ## Packaging, not deployment
 
-`Dockerfile`, `compose.yaml` and `.env.example` are supplied for later operator review. The Node server/build were run directly. The Docker image was **not built here**: no Docker daemon was available and the Compose plugin was unavailable. YAML syntax checks are not container/runtime verification.
+**Production packaging lives in `deploy/`** (on `v2` and `rdhs`): `deploy/Dockerfile` (multi-stage Node 26, production deps only, built-in `node:sqlite`, runs `npm start`), two independent compose stacks — `deploy/classamigo/` (classamigo.com, www → apex) and `deploy/classamigo-rdhs/` (rdhs.classamigo.com) — each with its own container, bridge network, data volume, loopback port (4281/4282), healthcheck and Traefik labels, plus `.env.example` files, `deploy/backup.sh` and `deploy/RUNBOOK.md` (exact host steps, backup/restore, rollback). The older root `Dockerfile`/`compose.yaml` remain for reference only.
 
-Production requires an explicit `ALLOWED_HOSTS` and HTTPS; secure cookies are enabled and registrations default closed. Keep the database on persistent private storage outside `dist/`. Isolate the service and secrets from other applications; never mount host administration sockets, private accounts or unrelated data into it. The supplied Compose file binds its host port to loopback and does not modify an existing reverse proxy, DNS or TLS setup.
+None of this was built or run here: no Docker daemon was available, so the compose files and Dockerfile were reviewed statically only. The Node server itself was started in production mode locally and answered `/api/health` (and rejected an unknown Host with 403).
 
-Back up and restore-test the SQLite database using a consistent SQLite backup procedure; do not blindly copy a live database while ignoring its WAL. Establish a retention/deletion policy and adult/school oversight before a real pilot.
+Production requires an explicit `ALLOWED_HOSTS` and HTTPS; secure cookies are enabled and registrations default closed. Keep the database on persistent private storage outside `dist/`. Back up with a consistent SQLite procedure (`deploy/backup.sh` uses `VACUUM INTO`), never by copying a live database while ignoring its WAL. Establish a retention/deletion policy and adult/school oversight before a real pilot.
 
-Updating source is not a deployment. The existing public static site and `gh-pages` branch must not be replaced without separate approval. Hosting/provider account ownership and contracts should be handled by an eligible adult account holder. No purchase, provider signup or production change is performed by these files.
+Updating source is not a deployment. The existing public static site and `gh-pages` branch must not be replaced without separate approval. No purchase, provider signup or production change is performed by these files.

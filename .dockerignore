@@ -14,3 +14,9 @@ public/models
 *.db
 *.log
 *.zip
+design-review
+docs
+ideas
+.cache
+deploy/**/.env
+backups

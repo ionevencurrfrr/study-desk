@@ -1,0 +1,66 @@
+# Stack: classamigo-rdhs — https://rdhs.classamigo.com (River Dell theme)
+# Run from the repository root as the `classamigo` user:
+#   docker compose -f deploy/classamigo-rdhs/compose.yaml --env-file deploy/classamigo-rdhs/.env up -d --build
+# Independent from the classamigo stack: own project, container, network and
+# data volume (separate accounts and database). No host ports 80/443/8080.
+name: classamigo-rdhs
+
+services:
+  app:
+    container_name: classamigo-rdhs-app
+    image: classamigo-rdhs-app:local
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile
+    init: true
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: true
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      DB_PATH: /app/data/community.sqlite
+      ALLOWED_HOSTS: rdhs.classamigo.com
+      BRAND: ${BRAND:-river-dell}
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
+    ports:
+      - '127.0.0.1:4282:3000'
+    volumes:
+      - classamigo_rdhs_data:/app/data
+    networks:
+      - classamigo_rdhs_net
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get({host:'127.0.0.1',port:3000,path:'/api/health',headers:{host:'rdhs.classamigo.com'}},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=classamigo_rdhs_net
+      - traefik.http.routers.classamigo-rdhs.rule=Host(`rdhs.classamigo.com`)
+      - traefik.http.routers.classamigo-rdhs.entrypoints=websecure
+      - traefik.http.routers.classamigo-rdhs.tls=true
+      - traefik.http.routers.classamigo-rdhs.tls.certresolver=letsencrypt
+      - traefik.http.services.classamigo-rdhs.loadbalancer.server.port=3000
+
+networks:
+  classamigo_rdhs_net:
+    name: classamigo_rdhs_net
+    driver: bridge
+
+volumes:
+  classamigo_rdhs_data:
+    name: classamigo_rdhs_data
